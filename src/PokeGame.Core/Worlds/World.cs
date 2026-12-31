@@ -58,8 +58,8 @@ public sealed class World : AggregateRoot, IEntityProvider
   public void Update(Optional<DisplayName>? displayName = null, Optional<Description>? description = null, DateTime? updatedOn = null, UserId? userId = null)
   {
     WorldUpdated @event = new(
-      displayName is null || !Equals(displayName.Value, DisplayName) ? displayName : null,
-      description is null || !Equals(description.Value, Description) ? description : null);
+      displayName is null || Equals(displayName.Value, DisplayName) ? null : displayName,
+      description is null || Equals(description.Value, Description) ? null : description);
 
     if (@event.HasChanges)
     {
