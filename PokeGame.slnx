@@ -5,4 +5,9 @@
     <File Path="LICENSE" />
     <File Path="README.md" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/PokeGame.Tests/PokeGame.Tests.csproj" Id="00d8257a-1d99-4077-ade9-3f1bf5564b57" />
+    <Project Path="tests/PokeGame.UnitTests/PokeGame.UnitTests.csproj" Id="9ebd94f9-4e74-4e09-8a30-82fec9a5768b" />
+  </Folder>
+  <Project Path="src/PokeGame.Core/PokeGame.Core.csproj" Id="3eab874b-6a45-4b9d-86cc-804c5f7ce7e1" />
 </Solution>
