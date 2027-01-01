@@ -16,8 +16,8 @@ public class MoveBuilder
   private string? _key;
   private DateTime? _createdOn;
   private UserId? _userId;
-  private bool _displayNameSet;
-  private string? _displayName;
+  private bool _nameSet;
+  private string? _name;
   private bool _descriptionSet;
   private string? _description;
   private bool _accuracySet;
@@ -75,10 +75,10 @@ public class MoveBuilder
     return this;
   }
 
-  public MoveBuilder WithDisplayName(string? displayName)
+  public MoveBuilder WithName(string? name)
   {
-    _displayName = displayName;
-    _displayNameSet = true;
+    _name = name;
+    _nameSet = true;
     return this;
   }
 
@@ -118,10 +118,10 @@ public class MoveBuilder
     MoveCategory category = _category ?? MoveCategory.Physical;
     Key key = new(_key ?? _faker.Internet.DomainWord());
     Move move = new(moveId, type, category, key, _createdOn, _userId);
-    if (_displayNameSet || _descriptionSet)
+    if (_nameSet || _descriptionSet)
     {
       move.Update(
-        _displayNameSet ? new Optional<DisplayName>(DisplayName.TryCreate(_displayName)) : null,
+        _nameSet ? new Optional<Name>(Name.TryCreate(_name)) : null,
         _descriptionSet ? new Optional<Description>(Description.TryCreate(_description)) : null);
     }
     if (_accuracySet || _powerSet || _powerPointsSet)

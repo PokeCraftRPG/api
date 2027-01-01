@@ -14,8 +14,8 @@ public class TrainerBuilder
   private string? _key;
   private DateTime? _createdOn;
   private UserId? _userId;
-  private bool _displayNameSet;
-  private string? _displayName;
+  private bool _nameSet;
+  private string? _name;
   private bool _descriptionSet;
   private string? _description;
   private bool _genderSet;
@@ -65,10 +65,10 @@ public class TrainerBuilder
     return this;
   }
 
-  public TrainerBuilder WithDisplayName(string? displayName)
+  public TrainerBuilder WithName(string? name)
   {
-    _displayName = displayName;
-    _displayNameSet = true;
+    _name = name;
+    _nameSet = true;
     return this;
   }
 
@@ -120,10 +120,10 @@ public class TrainerBuilder
     TrainerId trainerId = new(worldId, _id ?? Guid.NewGuid());
     Key key = new(_key ?? _faker.Internet.DomainWord());
     Trainer trainer = new(trainerId, key, _createdOn, _userId);
-    if (_displayNameSet || _descriptionSet)
+    if (_nameSet || _descriptionSet)
     {
       trainer.Update(
-        _displayNameSet ? new Optional<DisplayName>(DisplayName.TryCreate(_displayName)) : null,
+        _nameSet ? new Optional<Name>(Name.TryCreate(_name)) : null,
         _descriptionSet ? new Optional<Description>(Description.TryCreate(_description)) : null);
     }
     if (_genderSet)

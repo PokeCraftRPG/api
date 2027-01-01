@@ -14,8 +14,8 @@ public class RegionBuilder
   private string? _key;
   private DateTime? _createdOn;
   private UserId? _userId;
-  private bool _displayNameSet;
-  private string? _displayName;
+  private bool _nameSet;
+  private string? _name;
   private bool _descriptionSet;
   private string? _description;
 
@@ -55,10 +55,10 @@ public class RegionBuilder
     return this;
   }
 
-  public RegionBuilder WithDisplayName(string? displayName)
+  public RegionBuilder WithName(string? name)
   {
-    _displayName = displayName;
-    _displayNameSet = true;
+    _name = name;
+    _nameSet = true;
     return this;
   }
 
@@ -75,10 +75,10 @@ public class RegionBuilder
     RegionId regionId = new(worldId, _id ?? Guid.NewGuid());
     Key key = new(_key ?? _faker.Internet.DomainWord());
     Region region = new(regionId, key, _createdOn, _userId);
-    if (_displayNameSet || _descriptionSet)
+    if (_nameSet || _descriptionSet)
     {
       region.Update(
-        _displayNameSet ? new Optional<DisplayName>(DisplayName.TryCreate(_displayName)) : null,
+        _nameSet ? new Optional<Name>(Name.TryCreate(_name)) : null,
         _descriptionSet ? new Optional<Description>(Description.TryCreate(_description)) : null);
     }
 

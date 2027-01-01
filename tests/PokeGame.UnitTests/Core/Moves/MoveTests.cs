@@ -26,7 +26,7 @@ public class MoveTests
     Assert.Equal(PokemonType.Normal, move.Type);
     Assert.Equal(MoveCategory.Physical, move.Category);
     Assert.Equal("tackle", move.Key.Value);
-    Assert.Null(move.DisplayName);
+    Assert.Null(move.Name);
     Assert.Null(move.Description);
     Assert.Null(move.Accuracy);
     Assert.Null(move.Power);
@@ -308,14 +308,14 @@ public class MoveTests
   public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
   {
     Move move = new MoveBuilder().WithKey("tackle").Build();
-    move.Update(new Optional<DisplayName>(new DisplayName("Tackle")), description: null);
+    move.Update(new Optional<Name>(new Name("Tackle")), description: null);
     move.ClearChanges();
 
-    move.Update(displayName: null, description: null);
-    move.Update(new Optional<DisplayName>(new DisplayName("Tackle")), description: null);
+    move.Update(name: null, description: null);
+    move.Update(new Optional<Name>(new Name("Tackle")), description: null);
 
     Assert.False(move.HasChanges);
-    Assert.Equal("Tackle", move.DisplayName?.Value);
+    Assert.Equal("Tackle", move.Name?.Value);
   }
 
   [Fact(DisplayName = "Update: it should ignore an explicit clear when the field is already empty.")]
@@ -324,14 +324,14 @@ public class MoveTests
     Move move = new MoveBuilder().WithKey("tackle").Build();
     move.ClearChanges();
 
-    move.Update(new Optional<DisplayName>(null), new Optional<Description>(null));
+    move.Update(new Optional<Name>(null), new Optional<Description>(null));
 
     Assert.False(move.HasChanges);
-    Assert.Null(move.DisplayName);
+    Assert.Null(move.Name);
     Assert.Null(move.Description);
   }
 
-  [Fact(DisplayName = "Update: it should set, replace and clear the display name and description.")]
+  [Fact(DisplayName = "Update: it should set, replace and clear the name and description.")]
   public void Given_NewValues_When_Update_Then_Changed()
   {
     Move move = new MoveBuilder().WithKey("tackle").Build();
@@ -340,27 +340,27 @@ public class MoveTests
     UserId userId = new(Guid.NewGuid());
 
     move.Update(
-      new Optional<DisplayName>(new DisplayName("Tackle")),
+      new Optional<Name>(new Name("Tackle")),
       new Optional<Description>(new Description("A physical attack.")),
       updatedOn,
       userId);
 
-    Assert.Equal("Tackle", move.DisplayName?.Value);
+    Assert.Equal("Tackle", move.Name?.Value);
     Assert.Equal("A physical attack.", move.Description?.Value);
     Assert.Equal(updatedOn, move.UpdatedOn);
     Assert.Equal(userId, move.UpdatedBy);
     MoveUpdated updated = Assert.IsType<MoveUpdated>(Assert.Single(move.Changes));
     Assert.True(updated.HasChanges);
-    Assert.Equal("Tackle", updated.DisplayName?.Value?.Value);
+    Assert.Equal("Tackle", updated.Name?.Value?.Value);
     Assert.Equal("A physical attack.", updated.Description?.Value?.Value);
 
     move.ClearChanges();
-    move.Update(new Optional<DisplayName>(null), new Optional<Description>(null));
+    move.Update(new Optional<Name>(null), new Optional<Description>(null));
 
-    Assert.Null(move.DisplayName);
+    Assert.Null(move.Name);
     Assert.Null(move.Description);
     MoveUpdated cleared = Assert.IsType<MoveUpdated>(Assert.Single(move.Changes));
-    Assert.Null(cleared.DisplayName?.Value);
+    Assert.Null(cleared.Name?.Value);
     Assert.Null(cleared.Description?.Value);
   }
 
@@ -368,15 +368,15 @@ public class MoveTests
   public void Given_PartialChange_When_Update_Then_UnchangedFieldOmitted()
   {
     Move move = new MoveBuilder().WithKey("tackle").Build();
-    move.Update(new Optional<DisplayName>(new DisplayName("Tackle")), new Optional<Description>(new Description("Normal.")));
+    move.Update(new Optional<Name>(new Name("Tackle")), new Optional<Description>(new Description("Normal.")));
     move.ClearChanges();
 
-    move.Update(new Optional<DisplayName>(new DisplayName("Tackle")), new Optional<Description>(new Description("Updated normal.")));
+    move.Update(new Optional<Name>(new Name("Tackle")), new Optional<Description>(new Description("Updated normal.")));
 
     MoveUpdated updated = Assert.IsType<MoveUpdated>(Assert.Single(move.Changes));
-    Assert.Null(updated.DisplayName);
+    Assert.Null(updated.Name);
     Assert.Equal("Updated normal.", updated.Description?.Value?.Value);
-    Assert.Equal("Tackle", move.DisplayName?.Value);
+    Assert.Equal("Tackle", move.Name?.Value);
     Assert.Equal("Updated normal.", move.Description?.Value);
   }
 
@@ -409,7 +409,7 @@ public class MoveTests
       .WithCategory(MoveCategory.Special)
       .WithKey("ember")
       .Build();
-    original.Update(new Optional<DisplayName>(new DisplayName("Ember")), new Optional<Description>(new Description("A small flame.")));
+    original.Update(new Optional<Name>(new Name("Ember")), new Optional<Description>(new Description("A small flame.")));
     original.SetMechanics(new Accuracy(100), new Power(40), new PowerPoints(25));
     original.SetKey(new Key("flamethrower"));
     original.SetMechanics(new Accuracy(100), new Power(90), new PowerPoints(15));
@@ -423,7 +423,7 @@ public class MoveTests
     Assert.Equal(PokemonType.Fire, restored.Type);
     Assert.Equal(MoveCategory.Special, restored.Category);
     Assert.Equal("flamethrower", restored.Key.Value);
-    Assert.Equal("Ember", restored.DisplayName?.Value);
+    Assert.Equal("Ember", restored.Name?.Value);
     Assert.Equal("A small flame.", restored.Description?.Value);
     Assert.Equal((byte)100, restored.Accuracy?.Value);
     Assert.Equal((byte)90, restored.Power?.Value);
@@ -433,14 +433,14 @@ public class MoveTests
     Assert.False(restored.HasChanges);
   }
 
-  [Fact(DisplayName = "Equals/GetHashCode/ToString: it should compare by identifier and prefer the display name.")]
+  [Fact(DisplayName = "Equals/GetHashCode/ToString: it should compare by identifier and prefer the name.")]
   public void Given_SameId_When_Equals_Then_True()
   {
     WorldId worldId = WorldId.NewId();
     Guid id = _faker.Random.Guid();
     Move left = new MoveBuilder().WithWorldId(worldId).WithId(id).WithKey("left").Build();
     Move right = new MoveBuilder().WithWorldId(worldId).WithId(id).WithKey("right").Build();
-    left.Update(new Optional<DisplayName>(new DisplayName("Left Move")));
+    left.Update(new Optional<Name>(new Name("Left Move")));
 
     Assert.True(left.Equals(right));
     Assert.Equal(left.GetHashCode(), right.GetHashCode());
