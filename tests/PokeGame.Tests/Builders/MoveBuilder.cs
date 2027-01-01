@@ -118,11 +118,13 @@ public class MoveBuilder
     MoveCategory category = _category ?? MoveCategory.Physical;
     Key key = new(_key ?? _faker.Internet.DomainWord());
     Move move = new(moveId, type, category, key, _createdOn, _userId);
-    if (_nameSet || _descriptionSet)
+    if (_nameSet)
     {
-      move.Update(
-        _nameSet ? new Optional<Name>(Name.TryCreate(_name)) : null,
-        _descriptionSet ? new Optional<Description>(Description.TryCreate(_description)) : null);
+      move.Rename(Name.TryCreate(_name));
+    }
+    if (_descriptionSet)
+    {
+      move.Describe(Description.TryCreate(_description));
     }
     if (_accuracySet || _powerSet || _powerPointsSet)
     {

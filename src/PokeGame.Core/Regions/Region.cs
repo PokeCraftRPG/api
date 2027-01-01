@@ -38,7 +38,31 @@ public sealed class Region : AggregateRoot, IEntityProvider
     }
   }
 
+  public void Describe(Description? description, DateTime? describedOn = null, UserId? userId = null)
+  {
+    if (!Equals(Description, description))
+    {
+      Raise(new RegionDescribed(description), describedOn, userId);
+    }
+  }
+  private void Handle(RegionDescribed @event)
+  {
+    Description = @event.Description;
+  }
+
   public EntityKey GetEntityKey() => new(EntityType, EntityId, WorldId);
+
+  public void Rename(Name? name, DateTime? renamedOn = null, UserId? userId = null)
+  {
+    if (!Equals(Name, name))
+    {
+      Raise(new RegionRenamed(name), renamedOn, userId);
+    }
+  }
+  private void Handle(RegionRenamed @event)
+  {
+    Name = @event.Name;
+  }
 
   public void SetKey(Key key, DateTime? changedOn = null, UserId? userId = null)
   {
@@ -50,29 +74,6 @@ public sealed class Region : AggregateRoot, IEntityProvider
   private void Handle(RegionKeyChanged @event)
   {
     _key = @event.Key;
-  }
-
-  public void Update(Optional<Name>? name = null, Optional<Description>? description = null, DateTime? updatedOn = null, UserId? userId = null)
-  {
-    RegionUpdated @event = new(
-      name is null || Equals(name.Value, Name) ? null : name,
-      description is null || Equals(description.Value, Description) ? null : description);
-
-    if (@event.HasChanges)
-    {
-      Raise(@event, updatedOn, userId);
-    }
-  }
-  private void Handle(RegionUpdated @event)
-  {
-    if (@event.Name is not null)
-    {
-      Name = @event.Name.Value;
-    }
-    if (@event.Description is not null)
-    {
-      Description = @event.Description.Value;
-    }
   }
 
   public override string ToString() => $"{Name?.Value ?? Key.Value} | {base.ToString()}";

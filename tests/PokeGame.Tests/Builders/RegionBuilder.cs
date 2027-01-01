@@ -75,11 +75,13 @@ public class RegionBuilder
     RegionId regionId = new(worldId, _id ?? Guid.NewGuid());
     Key key = new(_key ?? _faker.Internet.DomainWord());
     Region region = new(regionId, key, _createdOn, _userId);
-    if (_nameSet || _descriptionSet)
+    if (_nameSet)
     {
-      region.Update(
-        _nameSet ? new Optional<Name>(Name.TryCreate(_name)) : null,
-        _descriptionSet ? new Optional<Description>(Description.TryCreate(_description)) : null);
+      region.Rename(Name.TryCreate(_name));
+    }
+    if (_descriptionSet)
+    {
+      region.Describe(Description.TryCreate(_description));
     }
 
     return region;

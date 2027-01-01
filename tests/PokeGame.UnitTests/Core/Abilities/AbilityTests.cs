@@ -88,80 +88,102 @@ public class AbilityTests
     Assert.Equal("chlorophyll", changed.Key.Value);
   }
 
-  [Fact(DisplayName = "Update: it should ignore absent optionals and identical values.")]
-  public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
+  [Fact(DisplayName = "Rename: it should ignore a value that is unchanged, including an already empty name.")]
+  public void Given_SameName_When_Rename_Then_Ignored()
   {
     Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
-    ability.Update(new Optional<Name>(new Name("Overgrow")), description: null);
     ability.ClearChanges();
 
-    ability.Update(name: null, description: null);
-    ability.Update(new Optional<Name>(new Name("Overgrow")), description: null);
+    ability.Rename(null);
+    Assert.False(ability.HasChanges);
+    Assert.Null(ability.Name);
+
+    ability.Rename(new Name("Overgrow"));
+    ability.ClearChanges();
+    ability.Rename(new Name("  Overgrow  "));
 
     Assert.False(ability.HasChanges);
     Assert.Equal("Overgrow", ability.Name?.Value);
   }
 
-  [Fact(DisplayName = "Update: it should ignore an explicit clear when the field is already empty.")]
-  public void Given_EmptyFields_When_Clearing_Then_Ignored()
+  [Fact(DisplayName = "Rename: it should set, replace and clear the name and record an event.")]
+  public void Given_NewName_When_Rename_Then_Changed()
   {
     Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
     ability.ClearChanges();
-
-    ability.Update(new Optional<Name>(null), new Optional<Description>(null));
-
-    Assert.False(ability.HasChanges);
-    Assert.Null(ability.Name);
-    Assert.Null(ability.Description);
-  }
-
-  [Fact(DisplayName = "Update: it should set, replace and clear the name and description.")]
-  public void Given_NewValues_When_Update_Then_Changed()
-  {
-    Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
-    ability.ClearChanges();
-    DateTime updatedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+    DateTime renamedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
 
-    ability.Update(
-      new Optional<Name>(new Name("Overgrow")),
-      new Optional<Description>(new Description("Restores HP in sunlight.")),
-      updatedOn,
-      userId);
+    ability.Rename(new Name("Overgrow"), renamedOn, userId);
 
     Assert.Equal("Overgrow", ability.Name?.Value);
-    Assert.Equal("Restores HP in sunlight.", ability.Description?.Value);
-    Assert.Equal(updatedOn, ability.UpdatedOn);
+    Assert.Equal(renamedOn, ability.UpdatedOn);
     Assert.Equal(userId, ability.UpdatedBy);
-    AbilityUpdated updated = Assert.IsType<AbilityUpdated>(Assert.Single(ability.Changes));
-    Assert.True(updated.HasChanges);
-    Assert.Equal("Overgrow", updated.Name?.Value?.Value);
-    Assert.Equal("Restores HP in sunlight.", updated.Description?.Value?.Value);
+    AbilityRenamed renamed = Assert.IsType<AbilityRenamed>(Assert.Single(ability.Changes));
+    Assert.Equal("Overgrow", renamed.Name?.Value);
 
     ability.ClearChanges();
-    ability.Update(new Optional<Name>(null), new Optional<Description>(null));
+    ability.Rename(new Name("Chlorophyll"));
+
+    Assert.Equal("Chlorophyll", ability.Name?.Value);
+    AbilityRenamed replaced = Assert.IsType<AbilityRenamed>(Assert.Single(ability.Changes));
+    Assert.Equal("Chlorophyll", replaced.Name?.Value);
+
+    ability.ClearChanges();
+    ability.Rename(null);
 
     Assert.Null(ability.Name);
-    Assert.Null(ability.Description);
-    AbilityUpdated cleared = Assert.IsType<AbilityUpdated>(Assert.Single(ability.Changes));
-    Assert.Null(cleared.Name?.Value);
-    Assert.Null(cleared.Description?.Value);
+    AbilityRenamed cleared = Assert.IsType<AbilityRenamed>(Assert.Single(ability.Changes));
+    Assert.Null(cleared.Name);
   }
 
-  [Fact(DisplayName = "Update: it should record only the fields that actually changed.")]
-  public void Given_PartialChange_When_Update_Then_UnchangedFieldOmitted()
+  [Fact(DisplayName = "Describe: it should ignore a value that is unchanged, including an already empty description.")]
+  public void Given_SameDescription_When_Describe_Then_Ignored()
   {
     Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
-    ability.Update(new Optional<Name>(new Name("Overgrow")), new Optional<Description>(new Description("Grass.")));
     ability.ClearChanges();
 
-    ability.Update(new Optional<Name>(new Name("Overgrow")), new Optional<Description>(new Description("Updated grass.")));
+    ability.Describe(null);
+    Assert.False(ability.HasChanges);
+    Assert.Null(ability.Description);
 
-    AbilityUpdated updated = Assert.IsType<AbilityUpdated>(Assert.Single(ability.Changes));
-    Assert.Null(updated.Name);
-    Assert.Equal("Updated grass.", updated.Description?.Value?.Value);
-    Assert.Equal("Overgrow", ability.Name?.Value);
+    ability.Describe(new Description("Restores HP in sunlight."));
+    ability.ClearChanges();
+    ability.Describe(new Description("  Restores HP in sunlight.  "));
+
+    Assert.False(ability.HasChanges);
+    Assert.Equal("Restores HP in sunlight.", ability.Description?.Value);
+  }
+
+  [Fact(DisplayName = "Describe: it should set, replace and clear the description and record an event.")]
+  public void Given_NewDescription_When_Describe_Then_Changed()
+  {
+    Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
+    ability.ClearChanges();
+    DateTime describedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+    UserId userId = new(Guid.NewGuid());
+
+    ability.Describe(new Description("Restores HP in sunlight."), describedOn, userId);
+
+    Assert.Equal("Restores HP in sunlight.", ability.Description?.Value);
+    Assert.Equal(describedOn, ability.UpdatedOn);
+    Assert.Equal(userId, ability.UpdatedBy);
+    AbilityDescribed described = Assert.IsType<AbilityDescribed>(Assert.Single(ability.Changes));
+    Assert.Equal("Restores HP in sunlight.", described.Description?.Value);
+
+    ability.ClearChanges();
+    ability.Describe(new Description("Updated grass."));
+
     Assert.Equal("Updated grass.", ability.Description?.Value);
+    AbilityDescribed replaced = Assert.IsType<AbilityDescribed>(Assert.Single(ability.Changes));
+    Assert.Equal("Updated grass.", replaced.Description?.Value);
+
+    ability.ClearChanges();
+    ability.Describe(null);
+
+    Assert.Null(ability.Description);
+    AbilityDescribed cleared = Assert.IsType<AbilityDescribed>(Assert.Single(ability.Changes));
+    Assert.Null(cleared.Description);
   }
 
   [Fact(DisplayName = "Delete: it should delete the ability and ignore a second deletion.")]
@@ -189,7 +211,8 @@ public class AbilityTests
   public void Given_History_When_LoadFromChanges_Then_StateRestored()
   {
     Ability original = new AbilityBuilder().WithKey("overgrow").Build();
-    original.Update(new Optional<Name>(new Name("Overgrow")), new Optional<Description>(new Description("Grass.")));
+    original.Rename(new Name("Overgrow"));
+    original.Describe(new Description("Grass."));
     original.SetKey(new Key("chlorophyll"));
     original.Delete();
 
@@ -213,7 +236,7 @@ public class AbilityTests
     Guid id = _faker.Random.Guid();
     Ability left = new AbilityBuilder().WithWorldId(worldId).WithId(id).WithKey("left").Build();
     Ability right = new AbilityBuilder().WithWorldId(worldId).WithId(id).WithKey("right").Build();
-    left.Update(new Optional<Name>(new Name("Left Ability")));
+    left.Rename(new Name("Left Ability"));
 
     Assert.True(left.Equals(right));
     Assert.Equal(left.GetHashCode(), right.GetHashCode());

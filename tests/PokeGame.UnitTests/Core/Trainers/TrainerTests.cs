@@ -382,80 +382,106 @@ public class TrainerTests
     Assert.Null(cleared.PlayerId);
   }
 
-  [Fact(DisplayName = "Update: it should ignore absent optionals and identical values.")]
-  public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
+  [Fact(DisplayName = "Rename: it should ignore a value that is unchanged, including an already empty name.")]
+  public void Given_SameName_When_Rename_Then_Ignored()
   {
     Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
-    trainer.Update(new Optional<Name>(new Name("Ash")), description: null);
     trainer.ClearChanges();
 
-    trainer.Update(name: null, description: null);
-    trainer.Update(new Optional<Name>(new Name("Ash")), description: null);
+    trainer.Rename(null);
+    Assert.False(trainer.HasChanges);
+    Assert.Null(trainer.Name);
+
+    trainer.Rename(new Name("Ash"));
+    trainer.ClearChanges();
+    trainer.Rename(new Name("  Ash  "));
 
     Assert.False(trainer.HasChanges);
     Assert.Equal("Ash", trainer.Name?.Value);
+    Assert.Equal(2, trainer.Version);
   }
 
-  [Fact(DisplayName = "Update: it should ignore an explicit clear when the field is already empty.")]
-  public void Given_EmptyFields_When_Clearing_Then_Ignored()
+  [Fact(DisplayName = "Rename: it should set, replace and clear the name and record an event.")]
+  public void Given_NewName_When_Rename_Then_Changed()
   {
     Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
-
-    trainer.Update(new Optional<Name>(null), new Optional<Description>(null));
-
-    Assert.False(trainer.HasChanges);
-    Assert.Null(trainer.Name);
-    Assert.Null(trainer.Description);
-  }
-
-  [Fact(DisplayName = "Update: it should set, replace and clear the name and description.")]
-  public void Given_NewValues_When_Update_Then_Changed()
-  {
-    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
-    trainer.ClearChanges();
-    DateTime updatedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+    DateTime renamedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
 
-    trainer.Update(
-      new Optional<Name>(new Name("Ash")),
-      new Optional<Description>(new Description("A starting trainer.")),
-      updatedOn,
-      userId);
+    trainer.Rename(new Name("Ash"), renamedOn, userId);
 
     Assert.Equal("Ash", trainer.Name?.Value);
-    Assert.Equal("A starting trainer.", trainer.Description?.Value);
-    Assert.Equal(updatedOn, trainer.UpdatedOn);
+    Assert.Equal(2, trainer.Version);
+    Assert.Equal(renamedOn, trainer.UpdatedOn);
     Assert.Equal(userId, trainer.UpdatedBy);
-    TrainerUpdated updated = Assert.IsType<TrainerUpdated>(Assert.Single(trainer.Changes));
-    Assert.True(updated.HasChanges);
-    Assert.Equal("Ash", updated.Name?.Value?.Value);
-    Assert.Equal("A starting trainer.", updated.Description?.Value?.Value);
+    TrainerRenamed renamed = Assert.IsType<TrainerRenamed>(Assert.Single(trainer.Changes));
+    Assert.Equal("Ash", renamed.Name?.Value);
 
     trainer.ClearChanges();
-    trainer.Update(new Optional<Name>(null), new Optional<Description>(null));
+    trainer.Rename(new Name("Misty"));
+
+    Assert.Equal("Misty", trainer.Name?.Value);
+    TrainerRenamed replaced = Assert.IsType<TrainerRenamed>(Assert.Single(trainer.Changes));
+    Assert.Equal("Misty", replaced.Name?.Value);
+
+    trainer.ClearChanges();
+    trainer.Rename(null);
 
     Assert.Null(trainer.Name);
-    Assert.Null(trainer.Description);
-    TrainerUpdated cleared = Assert.IsType<TrainerUpdated>(Assert.Single(trainer.Changes));
-    Assert.Null(cleared.Name?.Value);
-    Assert.Null(cleared.Description?.Value);
+    TrainerRenamed cleared = Assert.IsType<TrainerRenamed>(Assert.Single(trainer.Changes));
+    Assert.Null(cleared.Name);
   }
 
-  [Fact(DisplayName = "Update: it should record only the fields that actually changed.")]
-  public void Given_PartialChange_When_Update_Then_UnchangedFieldOmitted()
+  [Fact(DisplayName = "Describe: it should ignore a value that is unchanged, including an already empty description.")]
+  public void Given_SameDescription_When_Describe_Then_Ignored()
   {
     Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
-    trainer.Update(new Optional<Name>(new Name("Ash")), new Optional<Description>(new Description("Trainer.")));
     trainer.ClearChanges();
 
-    trainer.Update(new Optional<Name>(new Name("Ash")), new Optional<Description>(new Description("Updated trainer.")));
+    trainer.Describe(null);
+    Assert.False(trainer.HasChanges);
+    Assert.Null(trainer.Description);
 
-    TrainerUpdated updated = Assert.IsType<TrainerUpdated>(Assert.Single(trainer.Changes));
-    Assert.Null(updated.Name);
-    Assert.Equal("Updated trainer.", updated.Description?.Value?.Value);
-    Assert.Equal("Ash", trainer.Name?.Value);
+    trainer.Describe(new Description("A starting trainer."));
+    trainer.ClearChanges();
+    trainer.Describe(new Description("  A starting trainer.  "));
+
+    Assert.False(trainer.HasChanges);
+    Assert.Equal("A starting trainer.", trainer.Description?.Value);
+    Assert.Equal(2, trainer.Version);
+  }
+
+  [Fact(DisplayName = "Describe: it should set, replace and clear the description and record an event.")]
+  public void Given_NewDescription_When_Describe_Then_Changed()
+  {
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
+    trainer.ClearChanges();
+    DateTime describedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+    UserId userId = new(Guid.NewGuid());
+
+    trainer.Describe(new Description("A starting trainer."), describedOn, userId);
+
+    Assert.Equal("A starting trainer.", trainer.Description?.Value);
+    Assert.Equal(2, trainer.Version);
+    Assert.Equal(describedOn, trainer.UpdatedOn);
+    Assert.Equal(userId, trainer.UpdatedBy);
+    TrainerDescribed described = Assert.IsType<TrainerDescribed>(Assert.Single(trainer.Changes));
+    Assert.Equal("A starting trainer.", described.Description?.Value);
+
+    trainer.ClearChanges();
+    trainer.Describe(new Description("Updated trainer."));
+
     Assert.Equal("Updated trainer.", trainer.Description?.Value);
+    TrainerDescribed replaced = Assert.IsType<TrainerDescribed>(Assert.Single(trainer.Changes));
+    Assert.Equal("Updated trainer.", replaced.Description?.Value);
+
+    trainer.ClearChanges();
+    trainer.Describe(null);
+
+    Assert.Null(trainer.Description);
+    TrainerDescribed cleared = Assert.IsType<TrainerDescribed>(Assert.Single(trainer.Changes));
+    Assert.Null(cleared.Description);
   }
 
   [Fact(DisplayName = "Delete: it should delete the trainer and ignore a second deletion.")]
@@ -484,7 +510,8 @@ public class TrainerTests
   {
     UserId playerId = new(Guid.NewGuid());
     Trainer original = new TrainerBuilder().WithKey("ash").Build();
-    original.Update(new Optional<Name>(new Name("Ash")), new Optional<Description>(new Description("Trainer.")));
+    original.Rename(new Name("Ash"));
+    original.Describe(new Description("Trainer."));
     original.SetGender(Gender.Male);
     original.SetLicense(new License("ash-001"));
     original.SetMoney(new Money(3000));
@@ -520,7 +547,7 @@ public class TrainerTests
     Guid id = _faker.Random.Guid();
     Trainer left = new TrainerBuilder().WithWorldId(worldId).WithId(id).WithKey("left").Build();
     Trainer right = new TrainerBuilder().WithWorldId(worldId).WithId(id).WithKey("right").Build();
-    left.Update(new Optional<Name>(new Name("Left Trainer")));
+    left.Rename(new Name("Left Trainer"));
 
     Assert.True(left.Equals(right));
     Assert.Equal(left.GetHashCode(), right.GetHashCode());

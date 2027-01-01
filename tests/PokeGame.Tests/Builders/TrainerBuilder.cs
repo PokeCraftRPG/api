@@ -120,11 +120,13 @@ public class TrainerBuilder
     TrainerId trainerId = new(worldId, _id ?? Guid.NewGuid());
     Key key = new(_key ?? _faker.Internet.DomainWord());
     Trainer trainer = new(trainerId, key, _createdOn, _userId);
-    if (_nameSet || _descriptionSet)
+    if (_nameSet)
     {
-      trainer.Update(
-        _nameSet ? new Optional<Name>(Name.TryCreate(_name)) : null,
-        _descriptionSet ? new Optional<Description>(Description.TryCreate(_description)) : null);
+      trainer.Rename(Name.TryCreate(_name));
+    }
+    if (_descriptionSet)
+    {
+      trainer.Describe(Description.TryCreate(_description));
     }
     if (_genderSet)
     {
