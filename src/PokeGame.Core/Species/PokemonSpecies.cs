@@ -1,4 +1,5 @@
-﻿using PokeGame.Core.Species.Events;
+﻿using PokeGame.Core.Regions;
+using PokeGame.Core.Species.Events;
 using PokeGame.Core.Worlds;
 
 namespace PokeGame.Core.Species;
@@ -25,6 +26,9 @@ public sealed class PokemonSpecies : AggregateRoot, IEntityProvider
   public GrowthRate GrowthRate { get; private set; }
 
   public SpeciesEggs Eggs { get; private set; } = new();
+
+  private readonly Dictionary<RegionId, Number> _regionalNumbers = [];
+  public IReadOnlyDictionary<RegionId, Number> RegionalNumbers => _regionalNumbers.AsReadOnly();
 
   public PokemonSpecies() : base()
   {
@@ -69,6 +73,22 @@ public sealed class PokemonSpecies : AggregateRoot, IEntityProvider
   }
 
   public EntityKey GetEntityKey() => new(EntityType, EntityId, WorldId);
+
+  public void RemoveRegionalNumber(Region region, DateTime? removedOn, UserId? userId = null)
+    => RemoveRegionalNumber(region.Id, removedOn, userId);
+  public void RemoveRegionalNumber(RegionId regionId, DateTime? removedOn, UserId? userId = null)
+  {
+    WorldMismatchException.ThrowIfMismatch(this, regionId);
+
+    if (_regionalNumbers.ContainsKey(regionId))
+    {
+      Raise(new SpeciesRegionalNumberRemoved(regionId), removedOn, userId);
+    }
+  }
+  private void Handle(SpeciesRegionalNumberRemoved @event)
+  {
+    _regionalNumbers.Remove(@event.RegionId);
+  }
 
   public void Rename(Name? name, DateTime? renamedOn = null, UserId? userId = null)
   {
@@ -123,6 +143,22 @@ public sealed class PokemonSpecies : AggregateRoot, IEntityProvider
     BaseFriendship = @event.BaseFriendship;
     CatchRate = @event.CatchRate;
     GrowthRate = @event.GrowthRate;
+  }
+
+  public void SetRegionalNumber(Region region, Number number, DateTime? changedOn = null, UserId? userId = null)
+    => SetRegionalNumber(region.Id, number, changedOn, userId);
+  public void SetRegionalNumber(RegionId regionId, Number number, DateTime? changedOn = null, UserId? userId = null)
+  {
+    WorldMismatchException.ThrowIfMismatch(this, regionId);
+
+    if (!_regionalNumbers.TryGetValue(regionId, out Number? existingNumber) || !Equals(existingNumber, number))
+    {
+      Raise(new SpeciesRegionalNumberChanged(regionId, number), changedOn, userId);
+    }
+  }
+  private void Handle(SpeciesRegionalNumberChanged @event)
+  {
+    _regionalNumbers[@event.RegionId] = @event.Number;
   }
 
   public override string ToString() => $"{Name?.Value ?? Key.Value} | {base.ToString()}";

@@ -1,5 +1,6 @@
 using Bogus;
 using PokeGame.Builders;
+using PokeGame.Core.Regions;
 using PokeGame.Core.Species.Events;
 using PokeGame.Core.Worlds;
 
@@ -34,6 +35,7 @@ public class PokemonSpeciesTests
     Assert.Equal(EggGroup.NoEggsDiscovered, species.Eggs.PrimaryGroup);
     Assert.Null(species.Eggs.SecondaryGroup);
     Assert.Equal(SpeciesEggs.MaximumCycles, species.Eggs.Cycles);
+    Assert.Empty(species.RegionalNumbers);
     Assert.Equal(1, species.Version);
     Assert.Equal(createdOn, species.CreatedOn);
     Assert.Equal(userId, species.CreatedBy);
@@ -325,6 +327,178 @@ public class PokemonSpeciesTests
     Assert.Equal(GrowthRate.MediumFast, species.GrowthRate);
   }
 
+  [Fact(DisplayName = "SetRegionalNumber: it should store a regional number and record an event.")]
+  public void Given_RegionInSameWorld_When_SetRegionalNumber_Then_Changed()
+  {
+    World world = new WorldBuilder().WithKey("kanto").Build();
+    PokemonSpecies species = new SpeciesBuilder().WithWorld(world).WithKey("pikachu").WithNumber(25).Build();
+    Region region = new RegionBuilder().WithWorld(world).WithKey("kanto").Build();
+    species.ClearChanges();
+    DateTime changedOn = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Utc);
+    UserId userId = new(Guid.NewGuid());
+
+    species.SetRegionalNumber(region, new Number(25), changedOn, userId);
+
+    Assert.Equal(25, species.RegionalNumbers[region.Id].Value);
+    Assert.Equal(changedOn, species.UpdatedOn);
+    Assert.Equal(userId, species.UpdatedBy);
+    SpeciesRegionalNumberChanged changed = Assert.IsType<SpeciesRegionalNumberChanged>(Assert.Single(species.Changes));
+    Assert.Equal(region.Id, changed.RegionId);
+    Assert.Equal(25, changed.Number.Value);
+  }
+
+  [Fact(DisplayName = "SetRegionalNumber: it should accept a region identifier and the inclusive Pokédex bounds.")]
+  public void Given_RegionId_When_SetRegionalNumberAtBounds_Then_Changed()
+  {
+    WorldId worldId = WorldId.NewId();
+    PokemonSpecies species = new SpeciesBuilder().WithWorldId(worldId).WithKey("pikachu").Build();
+    RegionId minRegion = RegionId.NewId(worldId);
+    RegionId maxRegion = RegionId.NewId(worldId);
+    species.ClearChanges();
+
+    species.SetRegionalNumber(minRegion, new Number(Number.MinimumValue));
+    species.SetRegionalNumber(maxRegion, new Number(Number.MaximumValue));
+
+    Assert.Equal(Number.MinimumValue, species.RegionalNumbers[minRegion].Value);
+    Assert.Equal(Number.MaximumValue, species.RegionalNumbers[maxRegion].Value);
+    Assert.Equal(2, species.RegionalNumbers.Count);
+  }
+
+  [Fact(DisplayName = "SetRegionalNumber: it should ignore a value that is unchanged, including an equivalent region identifier.")]
+  public void Given_SameRegionalNumber_When_SetRegionalNumber_Then_Ignored()
+  {
+    WorldId worldId = WorldId.NewId();
+    PokemonSpecies species = new SpeciesBuilder().WithWorldId(worldId).WithKey("pikachu").Build();
+    Region region = new RegionBuilder().WithWorldId(worldId).WithKey("kanto").Build();
+    species.SetRegionalNumber(region.Id, new Number(25));
+    species.ClearChanges();
+
+    species.SetRegionalNumber(new RegionId(region.Id.Value), new Number(25));
+
+    Assert.False(species.HasChanges);
+    Assert.Equal(25, species.RegionalNumbers[region.Id].Value);
+    Assert.Equal(2, species.Version);
+  }
+
+  [Fact(DisplayName = "SetRegionalNumber: it should replace an existing regional number and keep other regions.")]
+  public void Given_ExistingRegionalNumber_When_SetRegionalNumber_Then_Replaced()
+  {
+    WorldId worldId = WorldId.NewId();
+    PokemonSpecies species = new SpeciesBuilder().WithWorldId(worldId).WithKey("pikachu").Build();
+    Region kanto = new RegionBuilder().WithWorldId(worldId).WithKey("kanto").Build();
+    Region johto = new RegionBuilder().WithWorldId(worldId).WithKey("johto").Build();
+    species.SetRegionalNumber(kanto, new Number(25));
+    species.SetRegionalNumber(johto, new Number(22));
+    species.ClearChanges();
+
+    species.SetRegionalNumber(kanto.Id, new Number(26));
+
+    Assert.Equal(26, species.RegionalNumbers[kanto.Id].Value);
+    Assert.Equal(22, species.RegionalNumbers[johto.Id].Value);
+    SpeciesRegionalNumberChanged changed = Assert.IsType<SpeciesRegionalNumberChanged>(Assert.Single(species.Changes));
+    Assert.Equal(kanto.Id, changed.RegionId);
+    Assert.Equal(26, changed.Number.Value);
+  }
+
+  [Fact(DisplayName = "SetRegionalNumber: it should throw WorldMismatchException when the region belongs to another world.")]
+  public void Given_RegionInAnotherWorld_When_SetRegionalNumber_Then_WorldMismatchException()
+  {
+    PokemonSpecies species = new SpeciesBuilder().WithKey("pikachu").Build();
+    Region region = new RegionBuilder().WithKey("alola").Build();
+    species.ClearChanges();
+
+    WorldMismatchException exception = Assert.Throws<WorldMismatchException>(
+      () => species.SetRegionalNumber(region.Id, new Number(25)));
+
+    Assert.Equal("The entities do not belong to the same world.", exception.Message);
+    Assert.Equal(species.WorldId, exception.Data["SourceWorldId"]);
+    Assert.Equal(PokemonSpecies.EntityType, exception.Data["SourceEntityType"]);
+    Assert.Equal(species.EntityId, exception.Data["SourceEntityId"]);
+    Assert.Equal(region.WorldId, exception.Data["TargetWorldId"]);
+    Assert.Equal(Region.EntityType, exception.Data["TargetEntityType"]);
+    Assert.Equal(region.EntityId, exception.Data["TargetEntityId"]);
+    Assert.Equal("regionId", exception.Data["ParamName"]);
+    Assert.Empty(species.RegionalNumbers);
+    Assert.False(species.HasChanges);
+  }
+
+  [Fact(DisplayName = "SetRegionalNumber: it should throw when the species has not been initialized.")]
+  public void Given_Uninitialized_When_SetRegionalNumber_Then_ArgumentException()
+  {
+    PokemonSpecies species = new();
+    RegionId regionId = RegionId.NewId(WorldId.NewId());
+
+    Assert.Throws<ArgumentException>(() => species.SetRegionalNumber(regionId, new Number(1)));
+  }
+
+  [Fact(DisplayName = "RemoveRegionalNumber: it should remove a stored regional number and record an event.")]
+  public void Given_RegionalNumber_When_RemoveRegionalNumber_Then_Removed()
+  {
+    WorldId worldId = WorldId.NewId();
+    PokemonSpecies species = new SpeciesBuilder().WithWorldId(worldId).WithKey("pikachu").Build();
+    Region kanto = new RegionBuilder().WithWorldId(worldId).WithKey("kanto").Build();
+    Region johto = new RegionBuilder().WithWorldId(worldId).WithKey("johto").Build();
+    species.SetRegionalNumber(kanto, new Number(25));
+    species.SetRegionalNumber(johto, new Number(22));
+    species.ClearChanges();
+    DateTime removedOn = new(2026, 6, 7, 8, 9, 10, DateTimeKind.Utc);
+    UserId userId = new(Guid.NewGuid());
+
+    species.RemoveRegionalNumber(kanto, removedOn, userId);
+
+    Assert.False(species.RegionalNumbers.ContainsKey(kanto.Id));
+    Assert.Equal(22, species.RegionalNumbers[johto.Id].Value);
+    Assert.Equal(removedOn, species.UpdatedOn);
+    Assert.Equal(userId, species.UpdatedBy);
+    SpeciesRegionalNumberRemoved removed = Assert.IsType<SpeciesRegionalNumberRemoved>(Assert.Single(species.Changes));
+    Assert.Equal(kanto.Id, removed.RegionId);
+  }
+
+  [Fact(DisplayName = "RemoveRegionalNumber: it should ignore a region that has no regional number.")]
+  public void Given_MissingRegionalNumber_When_RemoveRegionalNumber_Then_Ignored()
+  {
+    WorldId worldId = WorldId.NewId();
+    PokemonSpecies species = new SpeciesBuilder().WithWorldId(worldId).WithKey("pikachu").Build();
+    RegionId regionId = RegionId.NewId(worldId);
+    species.ClearChanges();
+
+    species.RemoveRegionalNumber(regionId, null);
+
+    Assert.False(species.HasChanges);
+    Assert.Empty(species.RegionalNumbers);
+    Assert.Equal(1, species.Version);
+  }
+
+  [Fact(DisplayName = "RemoveRegionalNumber: it should throw WorldMismatchException when the region belongs to another world.")]
+  public void Given_RegionInAnotherWorld_When_RemoveRegionalNumber_Then_WorldMismatchException()
+  {
+    PokemonSpecies species = new SpeciesBuilder().WithKey("pikachu").Build();
+    Region region = new RegionBuilder().WithKey("alola").Build();
+    species.ClearChanges();
+
+    WorldMismatchException exception = Assert.Throws<WorldMismatchException>(
+      () => species.RemoveRegionalNumber(region, null));
+
+    Assert.Equal(species.WorldId, exception.Data["SourceWorldId"]);
+    Assert.Equal(region.WorldId, exception.Data["TargetWorldId"]);
+    Assert.Equal("regionId", exception.Data["ParamName"]);
+    Assert.False(species.HasChanges);
+  }
+
+  [Fact(DisplayName = "RegionalNumbers: it should expose a read-only map keyed by region.")]
+  public void Given_RegionalNumbers_When_MutatingView_Then_NotSupportedException()
+  {
+    WorldId worldId = WorldId.NewId();
+    PokemonSpecies species = new SpeciesBuilder().WithWorldId(worldId).WithKey("pikachu").Build();
+    RegionId regionId = RegionId.NewId(worldId);
+    species.SetRegionalNumber(regionId, new Number(25));
+
+    IDictionary<RegionId, Number> view = Assert.IsAssignableFrom<IDictionary<RegionId, Number>>(species.RegionalNumbers);
+
+    Assert.Throws<NotSupportedException>(() => view[regionId] = new Number(1));
+    Assert.Equal(25, species.RegionalNumbers[regionId].Value);
+  }
+
   [Fact(DisplayName = "Rename: it should ignore a value that is unchanged, including an already empty name.")]
   public void Given_SameName_When_Rename_Then_Ignored()
   {
@@ -451,7 +625,11 @@ public class PokemonSpeciesTests
   [Fact(DisplayName = "LoadFromChanges: it should restore a species from its event history.")]
   public void Given_History_When_LoadFromChanges_Then_StateRestored()
   {
+    WorldId worldId = WorldId.NewId();
+    Region kanto = new RegionBuilder().WithWorldId(worldId).WithKey("kanto").Build();
+    Region johto = new RegionBuilder().WithWorldId(worldId).WithKey("johto").Build();
     PokemonSpecies original = new SpeciesBuilder()
+      .WithWorldId(worldId)
       .WithNumber(172)
       .WithCategory(SpeciesCategory.Baby)
       .WithKey("pichu")
@@ -463,6 +641,10 @@ public class PokemonSpeciesTests
     original.SetKey(new Key("pikachu"));
     original.SetBreeding(new SpeciesEggs(EggGroup.Field, EggGroup.Fairy, 10));
     original.SetProgression(new Friendship(70), new CatchRate(190), GrowthRate.MediumFast);
+    original.SetRegionalNumber(kanto, new Number(25));
+    original.SetRegionalNumber(johto, new Number(22));
+    original.SetRegionalNumber(kanto.Id, new Number(26));
+    original.RemoveRegionalNumber(johto.Id, null);
     original.Delete();
 
     PokemonSpecies restored = new();
@@ -481,6 +663,9 @@ public class PokemonSpeciesTests
     Assert.Equal((byte)70, restored.BaseFriendship.Value);
     Assert.Equal((byte)190, restored.CatchRate.Value);
     Assert.Equal(GrowthRate.MediumFast, restored.GrowthRate);
+    Assert.Equal(26, restored.RegionalNumbers[kanto.Id].Value);
+    Assert.False(restored.RegionalNumbers.ContainsKey(johto.Id));
+    Assert.Single(restored.RegionalNumbers);
     Assert.True(restored.IsDeleted);
     Assert.Equal(original.Version, restored.Version);
     Assert.False(restored.HasChanges);
