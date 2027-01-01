@@ -1,6 +1,4 @@
-﻿using System.Runtime.CompilerServices;
-
-namespace PokeGame.Core;
+﻿namespace PokeGame.Core;
 
 public sealed class WorldMismatchException : Exception
 {

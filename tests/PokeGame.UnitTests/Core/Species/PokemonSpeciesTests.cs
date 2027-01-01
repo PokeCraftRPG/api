@@ -499,6 +499,73 @@ public class PokemonSpeciesTests
     Assert.Equal(25, species.RegionalNumbers[regionId].Value);
   }
 
+  [Fact(DisplayName = "FindRegionalNumber: it should return a stored number from a region or its identifier.")]
+  public void Given_RegionalNumber_When_FindRegionalNumber_Then_Returned()
+  {
+    WorldId worldId = WorldId.NewId();
+    PokemonSpecies species = new SpeciesBuilder().WithWorldId(worldId).WithKey("pikachu").Build();
+    Region region = new RegionBuilder().WithWorldId(worldId).WithKey("kanto").Build();
+    species.SetRegionalNumber(region, new Number(25));
+
+    Assert.Equal(25, species.FindRegionalNumber(region).Value);
+    Assert.Equal(25, species.FindRegionalNumber(new RegionId(region.Id.Value)).Value);
+    Assert.True(species.HasRegionalNumber(region));
+    Assert.True(species.HasRegionalNumber(region.Id));
+    Assert.Equal(25, species.TryGetRegionalNumber(region)?.Value);
+    Assert.Equal(25, species.TryGetRegionalNumber(region.Id)?.Value);
+  }
+
+  [Fact(DisplayName = "FindRegionalNumber: it should throw when the region has no stored number.")]
+  public void Given_MissingRegionalNumber_When_FindRegionalNumber_Then_InvalidOperationException()
+  {
+    WorldId worldId = WorldId.NewId();
+    PokemonSpecies species = new SpeciesBuilder().WithWorldId(worldId).WithKey("pikachu").Build();
+    RegionId regionId = RegionId.NewId(worldId);
+
+    InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => species.FindRegionalNumber(regionId));
+
+    Assert.Contains(regionId.ToString(), exception.Message);
+    Assert.False(species.HasRegionalNumber(regionId));
+    Assert.Null(species.TryGetRegionalNumber(regionId));
+  }
+
+  [Fact(DisplayName = "HasRegionalNumber: it should throw WorldMismatchException when the region belongs to another world.")]
+  public void Given_RegionInAnotherWorld_When_HasRegionalNumber_Then_WorldMismatchException()
+  {
+    PokemonSpecies species = new SpeciesBuilder().WithKey("pikachu").Build();
+    Region region = new RegionBuilder().WithKey("alola").Build();
+
+    WorldMismatchException exception = Assert.Throws<WorldMismatchException>(() => species.HasRegionalNumber(region));
+
+    Assert.Equal(species.WorldId, exception.Data["SourceWorldId"]);
+    Assert.Equal(region.WorldId, exception.Data["TargetWorldId"]);
+    Assert.Equal("regionId", exception.Data["ParamName"]);
+  }
+
+  [Fact(DisplayName = "TryGetRegionalNumber: it should throw WorldMismatchException when the region belongs to another world.")]
+  public void Given_RegionInAnotherWorld_When_TryGetRegionalNumber_Then_WorldMismatchException()
+  {
+    PokemonSpecies species = new SpeciesBuilder().WithKey("pikachu").Build();
+    RegionId regionId = RegionId.NewId(WorldId.NewId());
+
+    WorldMismatchException exception = Assert.Throws<WorldMismatchException>(() => species.TryGetRegionalNumber(regionId));
+
+    Assert.Equal(species.WorldId, exception.Data["SourceWorldId"]);
+    Assert.Equal(regionId.WorldId, exception.Data["TargetWorldId"]);
+    Assert.Equal("regionId", exception.Data["ParamName"]);
+  }
+
+  [Fact(DisplayName = "FindRegionalNumber: it should throw WorldMismatchException when the region belongs to another world.")]
+  public void Given_RegionInAnotherWorld_When_FindRegionalNumber_Then_WorldMismatchException()
+  {
+    PokemonSpecies species = new SpeciesBuilder().WithKey("pikachu").Build();
+    RegionId regionId = RegionId.NewId(WorldId.NewId());
+
+    WorldMismatchException exception = Assert.Throws<WorldMismatchException>(() => species.FindRegionalNumber(regionId));
+
+    Assert.Equal("regionId", exception.Data["ParamName"]);
+  }
+
   [Fact(DisplayName = "Rename: it should ignore a value that is unchanged, including an already empty name.")]
   public void Given_SameName_When_Rename_Then_Ignored()
   {
