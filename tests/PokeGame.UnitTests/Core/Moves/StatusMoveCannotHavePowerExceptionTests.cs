@@ -8,7 +8,7 @@ public class StatusMoveCannotHavePowerExceptionTests
   [Fact(DisplayName = "It should expose the move identity and the attempted power.")]
   public void Given_StatusMoveAndPower_When_ctor_Then_DetailsStored()
   {
-    Move move = new MoveBuilder().WithCategory(MoveCategory.Status).WithUniqueName("growl").Build();
+    Move move = new MoveBuilder().WithCategory(MoveCategory.Status).WithKey("growl").Build();
     Power power = new(40);
 
     StatusMoveCannotHavePowerException exception = new(move, power);

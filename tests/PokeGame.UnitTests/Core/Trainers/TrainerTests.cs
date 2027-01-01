@@ -10,20 +10,20 @@ public class TrainerTests
 {
   private readonly Faker _faker = new();
 
-  [Fact(DisplayName = "It should construct a trainer from its id and unique name.")]
+  [Fact(DisplayName = "It should construct a trainer from its id and key.")]
   public void Given_Arguments_When_ctor_Then_Trainer()
   {
-    World world = new WorldBuilder().WithUniqueName("kanto").Build();
+    World world = new WorldBuilder().WithKey("kanto").Build();
     TrainerId id = TrainerId.NewId(world.Id);
     DateTime createdOn = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
 
-    Trainer trainer = new(id, new UniqueName("  ash  "), createdOn, userId);
+    Trainer trainer = new(id, new Key("  ash  "), createdOn, userId);
 
     Assert.Equal(id, trainer.Id);
     Assert.Equal(world.Id, trainer.WorldId);
     Assert.Equal(id.EntityId, trainer.EntityId);
-    Assert.Equal("ash", trainer.UniqueName.Value);
+    Assert.Equal("ash", trainer.Key.Value);
     Assert.Null(trainer.DisplayName);
     Assert.Null(trainer.Description);
     Assert.Null(trainer.License);
@@ -42,27 +42,27 @@ public class TrainerTests
     Assert.Equal(world.Id, entity.WorldId);
 
     TrainerCreated created = Assert.IsType<TrainerCreated>(Assert.Single(trainer.Changes));
-    Assert.Equal("ash", created.UniqueName.Value);
+    Assert.Equal("ash", created.Key.Value);
   }
 
   [Fact(DisplayName = "It should generate an identifier and leave the actor empty when none is supplied.")]
   public void Given_Defaults_When_ctor_Then_GeneratedIdAndEmptyActor()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("defaults").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("defaults").Build();
 
     Assert.NotEqual(Guid.Empty, trainer.EntityId);
-    Assert.Equal("defaults", trainer.UniqueName.Value);
+    Assert.Equal("defaults", trainer.Key.Value);
     Assert.Equal(trainer.WorldId, trainer.GetEntityKey().WorldId);
     Assert.Equal(0, trainer.Money.Value);
     Assert.Null(trainer.CreatedBy);
   }
 
-  [Fact(DisplayName = "It should throw when reading the unique name before initialization.")]
-  public void Given_Uninitialized_When_AccessingUniqueName_Then_InvalidOperationException()
+  [Fact(DisplayName = "It should throw when reading the key before initialization.")]
+  public void Given_Uninitialized_When_AccessingKey_Then_InvalidOperationException()
   {
     Trainer trainer = new();
 
-    Assert.Throws<InvalidOperationException>(() => trainer.UniqueName);
+    Assert.Throws<InvalidOperationException>(() => trainer.Key);
   }
 
   [Fact(DisplayName = "It should throw when reading the identifier before initialization.")]
@@ -73,43 +73,43 @@ public class TrainerTests
     Assert.Throws<ArgumentException>(() => trainer.Id);
   }
 
-  [Fact(DisplayName = "SetUniqueName: it should ignore a value that is unchanged.")]
-  public void Given_SameUniqueName_When_SetUniqueName_Then_Ignored()
+  [Fact(DisplayName = "SetKey: it should ignore a value that is unchanged.")]
+  public void Given_SameKey_When_SetKey_Then_Ignored()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
 
-    trainer.SetUniqueName(new UniqueName("  ash  "));
+    trainer.SetKey(new Key("  ash  "));
 
     Assert.False(trainer.HasChanges);
-    Assert.Equal("ash", trainer.UniqueName.Value);
+    Assert.Equal("ash", trainer.Key.Value);
     Assert.Equal(1, trainer.Version);
   }
 
-  [Fact(DisplayName = "SetUniqueName: it should change the unique name and record an event.")]
-  public void Given_NewUniqueName_When_SetUniqueName_Then_Changed()
+  [Fact(DisplayName = "SetKey: it should change the key and record an event.")]
+  public void Given_NewKey_When_SetKey_Then_Changed()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
     DateTime changedOn = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
 
-    trainer.SetUniqueName(new UniqueName("misty"), changedOn, userId);
+    trainer.SetKey(new Key("misty"), changedOn, userId);
 
-    Assert.Equal("misty", trainer.UniqueName.Value);
+    Assert.Equal("misty", trainer.Key.Value);
     Assert.Equal(2, trainer.Version);
     Assert.Equal(changedOn, trainer.UpdatedOn);
     Assert.Equal(userId, trainer.UpdatedBy);
-    TrainerUniqueNameChanged changed = Assert.IsType<TrainerUniqueNameChanged>(Assert.Single(trainer.Changes));
-    Assert.Equal("misty", changed.UniqueName.Value);
+    TrainerKeyChanged changed = Assert.IsType<TrainerKeyChanged>(Assert.Single(trainer.Changes));
+    Assert.Equal("misty", changed.Key.Value);
   }
 
-  [Fact(DisplayName = "SetUniqueName: it should throw when the trainer has not been initialized.")]
-  public void Given_Uninitialized_When_SetUniqueName_Then_InvalidOperationException()
+  [Fact(DisplayName = "SetKey: it should throw when the trainer has not been initialized.")]
+  public void Given_Uninitialized_When_SetKey_Then_InvalidOperationException()
   {
     Trainer trainer = new();
 
-    Assert.Throws<InvalidOperationException>(() => trainer.SetUniqueName(new UniqueName("ash")));
+    Assert.Throws<InvalidOperationException>(() => trainer.SetKey(new Key("ash")));
   }
 
   [Theory(DisplayName = "SetGender: it should accept every defined gender.")]
@@ -117,7 +117,7 @@ public class TrainerTests
   [InlineData(Gender.Female)]
   public void Given_DefinedGender_When_SetGender_Then_GenderStored(Gender gender)
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
     DateTime changedOn = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
@@ -134,7 +134,7 @@ public class TrainerTests
   [Fact(DisplayName = "SetGender: it should ignore a value that is unchanged, including an already empty gender.")]
   public void Given_SameGender_When_SetGender_Then_Ignored()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
 
     trainer.SetGender(null);
@@ -153,7 +153,7 @@ public class TrainerTests
   [Fact(DisplayName = "SetGender: it should replace and clear the gender.")]
   public void Given_Gender_When_SetGender_Then_ReplacedAndCleared()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").WithGender(Gender.Male).Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").WithGender(Gender.Male).Build();
     trainer.ClearChanges();
 
     trainer.SetGender(Gender.Female);
@@ -174,7 +174,7 @@ public class TrainerTests
   [InlineData((Gender)99)]
   public void Given_UndefinedGender_When_SetGender_Then_ArgumentOutOfRangeException(Gender gender)
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
 
     ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => trainer.SetGender(gender));
@@ -187,7 +187,7 @@ public class TrainerTests
   [Fact(DisplayName = "SetLicense: it should store a formatted license and record an event.")]
   public void Given_License_When_SetLicense_Then_Changed()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
     DateTime changedOn = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
@@ -204,7 +204,7 @@ public class TrainerTests
   [Fact(DisplayName = "SetLicense: it should ignore a value that is unchanged, including an already empty license.")]
   public void Given_SameLicense_When_SetLicense_Then_Ignored()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
 
     trainer.SetLicense(null);
@@ -222,7 +222,7 @@ public class TrainerTests
   [Fact(DisplayName = "SetLicense: it should replace and clear the license.")]
   public void Given_License_When_SetLicense_Then_ReplacedAndCleared()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").WithLicense("ash-001").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").WithLicense("ash-001").Build();
     trainer.ClearChanges();
 
     trainer.SetLicense(new License("misty-002"));
@@ -239,7 +239,7 @@ public class TrainerTests
   [Fact(DisplayName = "SetMoney: it should ignore a value that is unchanged.")]
   public void Given_SameMoney_When_SetMoney_Then_Ignored()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
 
     trainer.SetMoney(new Money());
@@ -259,7 +259,7 @@ public class TrainerTests
   [InlineData(Money.MaximumValue)]
   public void Given_BoundaryMoney_When_SetMoney_Then_Changed(int value)
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").WithMoney(1).Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").WithMoney(1).Build();
     trainer.ClearChanges();
     DateTime changedOn = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
@@ -276,7 +276,7 @@ public class TrainerTests
   [Fact(DisplayName = "SetSprite: it should store a sprite URL and record an event.")]
   public void Given_Sprite_When_SetSprite_Then_Changed()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
     DateTime changedOn = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
@@ -294,7 +294,7 @@ public class TrainerTests
   [Fact(DisplayName = "SetSprite: it should ignore a value that is unchanged, including an already empty sprite.")]
   public void Given_SameSprite_When_SetSprite_Then_Ignored()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
 
     trainer.SetSprite(null);
@@ -312,7 +312,7 @@ public class TrainerTests
   [Fact(DisplayName = "SetSprite: it should replace and clear the sprite.")]
   public void Given_Sprite_When_SetSprite_Then_ReplacedAndCleared()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").WithSprite("https://example.com/ash.png").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").WithSprite("https://example.com/ash.png").Build();
     trainer.ClearChanges();
 
     trainer.SetSprite(new Url("https://example.com/misty.png"));
@@ -329,7 +329,7 @@ public class TrainerTests
   [Fact(DisplayName = "SetPlayer: it should assign a player and record an event.")]
   public void Given_Player_When_SetPlayer_Then_Changed()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
     DateTime changedOn = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Utc);
     UserId actor = new(Guid.NewGuid());
@@ -347,7 +347,7 @@ public class TrainerTests
   [Fact(DisplayName = "SetPlayer: it should ignore a value that is unchanged, including an already empty player.")]
   public void Given_SamePlayer_When_SetPlayer_Then_Ignored()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
 
     trainer.SetPlayer(null);
@@ -368,7 +368,7 @@ public class TrainerTests
   {
     UserId first = new(Guid.NewGuid());
     UserId second = new(Guid.NewGuid());
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").WithPlayerId(first).Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").WithPlayerId(first).Build();
     trainer.ClearChanges();
 
     trainer.SetPlayer(second);
@@ -385,7 +385,7 @@ public class TrainerTests
   [Fact(DisplayName = "Update: it should ignore absent optionals and identical values.")]
   public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.Update(new Optional<DisplayName>(new DisplayName("Ash")), description: null);
     trainer.ClearChanges();
 
@@ -399,7 +399,7 @@ public class TrainerTests
   [Fact(DisplayName = "Update: it should ignore an explicit clear when the field is already empty.")]
   public void Given_EmptyFields_When_Clearing_Then_Ignored()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
 
     trainer.Update(new Optional<DisplayName>(null), new Optional<Description>(null));
@@ -412,7 +412,7 @@ public class TrainerTests
   [Fact(DisplayName = "Update: it should set, replace and clear the display name and description.")]
   public void Given_NewValues_When_Update_Then_Changed()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
     DateTime updatedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
@@ -445,7 +445,7 @@ public class TrainerTests
   [Fact(DisplayName = "Update: it should record only the fields that actually changed.")]
   public void Given_PartialChange_When_Update_Then_UnchangedFieldOmitted()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.Update(new Optional<DisplayName>(new DisplayName("Ash")), new Optional<Description>(new Description("Trainer.")));
     trainer.ClearChanges();
 
@@ -461,7 +461,7 @@ public class TrainerTests
   [Fact(DisplayName = "Delete: it should delete the trainer and ignore a second deletion.")]
   public void Given_Trainer_When_Delete_Then_DeletedOnce()
   {
-    Trainer trainer = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer trainer = new TrainerBuilder().WithKey("ash").Build();
     trainer.ClearChanges();
     DateTime deletedOn = new(2026, 6, 7, 8, 9, 10, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
@@ -483,14 +483,14 @@ public class TrainerTests
   public void Given_History_When_LoadFromChanges_Then_StateRestored()
   {
     UserId playerId = new(Guid.NewGuid());
-    Trainer original = new TrainerBuilder().WithUniqueName("ash").Build();
+    Trainer original = new TrainerBuilder().WithKey("ash").Build();
     original.Update(new Optional<DisplayName>(new DisplayName("Ash")), new Optional<Description>(new Description("Trainer.")));
     original.SetGender(Gender.Male);
     original.SetLicense(new License("ash-001"));
     original.SetMoney(new Money(3000));
     original.SetSprite(new Url("https://example.com/ash.png"));
     original.SetPlayer(playerId);
-    original.SetUniqueName(new UniqueName("misty"));
+    original.SetKey(new Key("misty"));
     original.SetGender(Gender.Female);
     original.SetMoney(new Money(4500));
     original.Delete();
@@ -500,7 +500,7 @@ public class TrainerTests
 
     Assert.Equal(original.Id, restored.Id);
     Assert.Equal(original.WorldId, restored.WorldId);
-    Assert.Equal("misty", restored.UniqueName.Value);
+    Assert.Equal("misty", restored.Key.Value);
     Assert.Equal("Ash", restored.DisplayName?.Value);
     Assert.Equal("Trainer.", restored.Description?.Value);
     Assert.Equal(Gender.Female, restored.Gender);
@@ -518,8 +518,8 @@ public class TrainerTests
   {
     WorldId worldId = WorldId.NewId();
     Guid id = _faker.Random.Guid();
-    Trainer left = new TrainerBuilder().WithWorldId(worldId).WithId(id).WithUniqueName("left").Build();
-    Trainer right = new TrainerBuilder().WithWorldId(worldId).WithId(id).WithUniqueName("right").Build();
+    Trainer left = new TrainerBuilder().WithWorldId(worldId).WithId(id).WithKey("left").Build();
+    Trainer right = new TrainerBuilder().WithWorldId(worldId).WithId(id).WithKey("right").Build();
     left.Update(new Optional<DisplayName>(new DisplayName("Left Trainer")));
 
     Assert.True(left.Equals(right));

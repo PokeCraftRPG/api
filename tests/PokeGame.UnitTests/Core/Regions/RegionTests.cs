@@ -10,20 +10,20 @@ public class RegionTests
 {
   private readonly Faker _faker = new();
 
-  [Fact(DisplayName = "It should construct a region from its id and unique name.")]
+  [Fact(DisplayName = "It should construct a region from its id and key.")]
   public void Given_Arguments_When_ctor_Then_Region()
   {
-    World world = new WorldBuilder().WithUniqueName("kanto").Build();
+    World world = new WorldBuilder().WithKey("kanto").Build();
     RegionId id = RegionId.NewId(world.Id);
     DateTime createdOn = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
 
-    Region region = new(id, new UniqueName("  kanto  "), createdOn, userId);
+    Region region = new(id, new Key("  kanto  "), createdOn, userId);
 
     Assert.Equal(id, region.Id);
     Assert.Equal(world.Id, region.WorldId);
     Assert.Equal(id.EntityId, region.EntityId);
-    Assert.Equal("kanto", region.UniqueName.Value);
+    Assert.Equal("kanto", region.Key.Value);
     Assert.Null(region.DisplayName);
     Assert.Null(region.Description);
     Assert.Equal(1, region.Version);
@@ -37,61 +37,61 @@ public class RegionTests
     Assert.Equal(world.Id, entity.WorldId);
 
     RegionCreated created = Assert.IsType<RegionCreated>(Assert.Single(region.Changes));
-    Assert.Equal("kanto", created.UniqueName.Value);
+    Assert.Equal("kanto", created.Key.Value);
   }
 
   [Fact(DisplayName = "It should generate an identifier and leave the actor empty when none is supplied.")]
   public void Given_Defaults_When_ctor_Then_GeneratedIdAndEmptyActor()
   {
-    Region region = new RegionBuilder().WithUniqueName("defaults").Build();
+    Region region = new RegionBuilder().WithKey("defaults").Build();
 
     Assert.NotEqual(Guid.Empty, region.EntityId);
-    Assert.Equal("defaults", region.UniqueName.Value);
+    Assert.Equal("defaults", region.Key.Value);
     Assert.Equal(region.WorldId, region.GetEntityKey().WorldId);
     Assert.Null(region.CreatedBy);
   }
 
-  [Fact(DisplayName = "It should throw when reading the unique name before initialization.")]
-  public void Given_Uninitialized_When_AccessingUniqueName_Then_InvalidOperationException()
+  [Fact(DisplayName = "It should throw when reading the key before initialization.")]
+  public void Given_Uninitialized_When_AccessingKey_Then_InvalidOperationException()
   {
     Region region = new();
 
-    Assert.Throws<InvalidOperationException>(() => region.UniqueName);
+    Assert.Throws<InvalidOperationException>(() => region.Key);
   }
 
-  [Fact(DisplayName = "SetUniqueName: it should ignore a value that is unchanged.")]
-  public void Given_SameUniqueName_When_SetUniqueName_Then_Ignored()
+  [Fact(DisplayName = "SetKey: it should ignore a value that is unchanged.")]
+  public void Given_SameKey_When_SetKey_Then_Ignored()
   {
-    Region region = new RegionBuilder().WithUniqueName("kanto").Build();
+    Region region = new RegionBuilder().WithKey("kanto").Build();
     region.ClearChanges();
 
-    region.SetUniqueName(new UniqueName("  kanto  "));
+    region.SetKey(new Key("  kanto  "));
 
     Assert.False(region.HasChanges);
-    Assert.Equal("kanto", region.UniqueName.Value);
+    Assert.Equal("kanto", region.Key.Value);
   }
 
-  [Fact(DisplayName = "SetUniqueName: it should change the unique name and record an event.")]
-  public void Given_NewUniqueName_When_SetUniqueName_Then_Changed()
+  [Fact(DisplayName = "SetKey: it should change the key and record an event.")]
+  public void Given_NewKey_When_SetKey_Then_Changed()
   {
-    Region region = new RegionBuilder().WithUniqueName("kanto").Build();
+    Region region = new RegionBuilder().WithKey("kanto").Build();
     region.ClearChanges();
     DateTime changedOn = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
 
-    region.SetUniqueName(new UniqueName("johto"), changedOn, userId);
+    region.SetKey(new Key("johto"), changedOn, userId);
 
-    Assert.Equal("johto", region.UniqueName.Value);
+    Assert.Equal("johto", region.Key.Value);
     Assert.Equal(changedOn, region.UpdatedOn);
     Assert.Equal(userId, region.UpdatedBy);
-    RegionUniqueNameChanged changed = Assert.IsType<RegionUniqueNameChanged>(Assert.Single(region.Changes));
-    Assert.Equal("johto", changed.UniqueName.Value);
+    RegionKeyChanged changed = Assert.IsType<RegionKeyChanged>(Assert.Single(region.Changes));
+    Assert.Equal("johto", changed.Key.Value);
   }
 
   [Fact(DisplayName = "Update: it should ignore absent optionals and identical values.")]
   public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
   {
-    Region region = new RegionBuilder().WithUniqueName("kanto").Build();
+    Region region = new RegionBuilder().WithKey("kanto").Build();
     region.Update(new Optional<DisplayName>(new DisplayName("Kanto")), description: null);
     region.ClearChanges();
 
@@ -105,7 +105,7 @@ public class RegionTests
   [Fact(DisplayName = "Update: it should ignore an explicit clear when the field is already empty.")]
   public void Given_EmptyFields_When_Clearing_Then_Ignored()
   {
-    Region region = new RegionBuilder().WithUniqueName("kanto").Build();
+    Region region = new RegionBuilder().WithKey("kanto").Build();
     region.ClearChanges();
 
     region.Update(new Optional<DisplayName>(null), new Optional<Description>(null));
@@ -118,7 +118,7 @@ public class RegionTests
   [Fact(DisplayName = "Update: it should set, replace and clear the display name and description.")]
   public void Given_NewValues_When_Update_Then_Changed()
   {
-    Region region = new RegionBuilder().WithUniqueName("kanto").Build();
+    Region region = new RegionBuilder().WithKey("kanto").Build();
     region.ClearChanges();
     DateTime updatedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
@@ -151,7 +151,7 @@ public class RegionTests
   [Fact(DisplayName = "Update: it should record only the fields that actually changed.")]
   public void Given_PartialChange_When_Update_Then_UnchangedFieldOmitted()
   {
-    Region region = new RegionBuilder().WithUniqueName("kanto").Build();
+    Region region = new RegionBuilder().WithKey("kanto").Build();
     region.Update(new Optional<DisplayName>(new DisplayName("Kanto")), new Optional<Description>(new Description("Region.")));
     region.ClearChanges();
 
@@ -167,7 +167,7 @@ public class RegionTests
   [Fact(DisplayName = "Delete: it should delete the region and ignore a second deletion.")]
   public void Given_Region_When_Delete_Then_DeletedOnce()
   {
-    Region region = new RegionBuilder().WithUniqueName("kanto").Build();
+    Region region = new RegionBuilder().WithKey("kanto").Build();
     region.ClearChanges();
     DateTime deletedOn = new(2026, 6, 7, 8, 9, 10, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
@@ -188,9 +188,9 @@ public class RegionTests
   [Fact(DisplayName = "LoadFromChanges: it should restore a region from its event history.")]
   public void Given_History_When_LoadFromChanges_Then_StateRestored()
   {
-    Region original = new RegionBuilder().WithUniqueName("kanto").Build();
+    Region original = new RegionBuilder().WithKey("kanto").Build();
     original.Update(new Optional<DisplayName>(new DisplayName("Kanto")), new Optional<Description>(new Description("Region.")));
-    original.SetUniqueName(new UniqueName("johto"));
+    original.SetKey(new Key("johto"));
     original.Delete();
 
     Region restored = new();
@@ -198,7 +198,7 @@ public class RegionTests
 
     Assert.Equal(original.Id, restored.Id);
     Assert.Equal(original.WorldId, restored.WorldId);
-    Assert.Equal("johto", restored.UniqueName.Value);
+    Assert.Equal("johto", restored.Key.Value);
     Assert.Equal("Kanto", restored.DisplayName?.Value);
     Assert.Equal("Region.", restored.Description?.Value);
     Assert.True(restored.IsDeleted);
@@ -211,8 +211,8 @@ public class RegionTests
   {
     WorldId worldId = WorldId.NewId();
     Guid id = _faker.Random.Guid();
-    Region left = new RegionBuilder().WithWorldId(worldId).WithId(id).WithUniqueName("left").Build();
-    Region right = new RegionBuilder().WithWorldId(worldId).WithId(id).WithUniqueName("right").Build();
+    Region left = new RegionBuilder().WithWorldId(worldId).WithId(id).WithKey("left").Build();
+    Region right = new RegionBuilder().WithWorldId(worldId).WithId(id).WithKey("right").Build();
     left.Update(new Optional<DisplayName>(new DisplayName("Left Region")));
 
     Assert.True(left.Equals(right));

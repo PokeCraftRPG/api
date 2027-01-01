@@ -10,22 +10,22 @@ public class MoveTests
 {
   private readonly Faker _faker = new();
 
-  [Fact(DisplayName = "It should construct a move from its id, type, category and unique name.")]
+  [Fact(DisplayName = "It should construct a move from its id, type, category and key.")]
   public void Given_Arguments_When_ctor_Then_Move()
   {
-    World world = new WorldBuilder().WithUniqueName("kanto").Build();
+    World world = new WorldBuilder().WithKey("kanto").Build();
     MoveId id = MoveId.NewId(world.Id);
     DateTime createdOn = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
 
-    Move move = new(id, PokemonType.Normal, MoveCategory.Physical, new UniqueName("  tackle  "), createdOn, userId);
+    Move move = new(id, PokemonType.Normal, MoveCategory.Physical, new Key("  tackle  "), createdOn, userId);
 
     Assert.Equal(id, move.Id);
     Assert.Equal(world.Id, move.WorldId);
     Assert.Equal(id.EntityId, move.EntityId);
     Assert.Equal(PokemonType.Normal, move.Type);
     Assert.Equal(MoveCategory.Physical, move.Category);
-    Assert.Equal("tackle", move.UniqueName.Value);
+    Assert.Equal("tackle", move.Key.Value);
     Assert.Null(move.DisplayName);
     Assert.Null(move.Description);
     Assert.Null(move.Accuracy);
@@ -44,16 +44,16 @@ public class MoveTests
     MoveCreated created = Assert.IsType<MoveCreated>(Assert.Single(move.Changes));
     Assert.Equal(PokemonType.Normal, created.Type);
     Assert.Equal(MoveCategory.Physical, created.Category);
-    Assert.Equal("tackle", created.UniqueName.Value);
+    Assert.Equal("tackle", created.Key.Value);
   }
 
   [Fact(DisplayName = "It should generate an identifier and leave the actor empty when none is supplied.")]
   public void Given_Defaults_When_ctor_Then_GeneratedIdAndEmptyActor()
   {
-    Move move = new MoveBuilder().WithUniqueName("defaults").Build();
+    Move move = new MoveBuilder().WithKey("defaults").Build();
 
     Assert.NotEqual(Guid.Empty, move.EntityId);
-    Assert.Equal("defaults", move.UniqueName.Value);
+    Assert.Equal("defaults", move.Key.Value);
     Assert.Equal(move.WorldId, move.GetEntityKey().WorldId);
     Assert.Null(move.CreatedBy);
   }
@@ -64,7 +64,7 @@ public class MoveTests
   [InlineData(PokemonType.Water)]
   public void Given_DefinedType_When_ctor_Then_TypeStored(PokemonType type)
   {
-    Move move = new MoveBuilder().WithType(type).WithUniqueName("typed").Build();
+    Move move = new MoveBuilder().WithType(type).WithKey("typed").Build();
 
     Assert.Equal(type, move.Type);
     MoveCreated created = Assert.IsType<MoveCreated>(Assert.Single(move.Changes));
@@ -77,7 +77,7 @@ public class MoveTests
   [InlineData(MoveCategory.Special)]
   public void Given_DefinedCategory_When_ctor_Then_CategoryStored(MoveCategory category)
   {
-    Move move = new MoveBuilder().WithCategory(category).WithUniqueName("categorized").Build();
+    Move move = new MoveBuilder().WithCategory(category).WithKey("categorized").Build();
 
     Assert.Equal(category, move.Category);
     MoveCreated created = Assert.IsType<MoveCreated>(Assert.Single(move.Changes));
@@ -92,7 +92,7 @@ public class MoveTests
     MoveId id = MoveId.NewId(WorldId.NewId());
 
     ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(
-      () => new Move(id, type, MoveCategory.Physical, new UniqueName("tackle")));
+      () => new Move(id, type, MoveCategory.Physical, new Key("tackle")));
 
     Assert.Equal("type", exception.ParamName);
   }
@@ -105,17 +105,17 @@ public class MoveTests
     MoveId id = MoveId.NewId(WorldId.NewId());
 
     ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(
-      () => new Move(id, PokemonType.Normal, category, new UniqueName("tackle")));
+      () => new Move(id, PokemonType.Normal, category, new Key("tackle")));
 
     Assert.Equal("category", exception.ParamName);
   }
 
-  [Fact(DisplayName = "It should throw when reading the unique name before initialization.")]
-  public void Given_Uninitialized_When_AccessingUniqueName_Then_InvalidOperationException()
+  [Fact(DisplayName = "It should throw when reading the key before initialization.")]
+  public void Given_Uninitialized_When_AccessingKey_Then_InvalidOperationException()
   {
     Move move = new();
 
-    Assert.Throws<InvalidOperationException>(() => move.UniqueName);
+    Assert.Throws<InvalidOperationException>(() => move.Key);
   }
 
   [Fact(DisplayName = "It should throw when reading the identifier before initialization.")]
@@ -126,49 +126,49 @@ public class MoveTests
     Assert.Throws<ArgumentException>(() => move.Id);
   }
 
-  [Fact(DisplayName = "SetUniqueName: it should ignore a value that is unchanged.")]
-  public void Given_SameUniqueName_When_SetUniqueName_Then_Ignored()
+  [Fact(DisplayName = "SetKey: it should ignore a value that is unchanged.")]
+  public void Given_SameKey_When_SetKey_Then_Ignored()
   {
-    Move move = new MoveBuilder().WithUniqueName("tackle").Build();
+    Move move = new MoveBuilder().WithKey("tackle").Build();
     move.ClearChanges();
 
-    move.SetUniqueName(new UniqueName("  tackle  "));
+    move.SetKey(new Key("  tackle  "));
 
     Assert.False(move.HasChanges);
-    Assert.Equal("tackle", move.UniqueName.Value);
+    Assert.Equal("tackle", move.Key.Value);
     Assert.Equal(1, move.Version);
   }
 
-  [Fact(DisplayName = "SetUniqueName: it should change the unique name and record an event.")]
-  public void Given_NewUniqueName_When_SetUniqueName_Then_Changed()
+  [Fact(DisplayName = "SetKey: it should change the key and record an event.")]
+  public void Given_NewKey_When_SetKey_Then_Changed()
   {
-    Move move = new MoveBuilder().WithUniqueName("tackle").Build();
+    Move move = new MoveBuilder().WithKey("tackle").Build();
     move.ClearChanges();
     DateTime changedOn = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
 
-    move.SetUniqueName(new UniqueName("ember"), changedOn, userId);
+    move.SetKey(new Key("ember"), changedOn, userId);
 
-    Assert.Equal("ember", move.UniqueName.Value);
+    Assert.Equal("ember", move.Key.Value);
     Assert.Equal(2, move.Version);
     Assert.Equal(changedOn, move.UpdatedOn);
     Assert.Equal(userId, move.UpdatedBy);
-    MoveUniqueNameChanged changed = Assert.IsType<MoveUniqueNameChanged>(Assert.Single(move.Changes));
-    Assert.Equal("ember", changed.UniqueName.Value);
+    MoveKeyChanged changed = Assert.IsType<MoveKeyChanged>(Assert.Single(move.Changes));
+    Assert.Equal("ember", changed.Key.Value);
   }
 
-  [Fact(DisplayName = "SetUniqueName: it should throw when the move has not been initialized.")]
-  public void Given_Uninitialized_When_SetUniqueName_Then_InvalidOperationException()
+  [Fact(DisplayName = "SetKey: it should throw when the move has not been initialized.")]
+  public void Given_Uninitialized_When_SetKey_Then_InvalidOperationException()
   {
     Move move = new();
 
-    Assert.Throws<InvalidOperationException>(() => move.SetUniqueName(new UniqueName("tackle")));
+    Assert.Throws<InvalidOperationException>(() => move.SetKey(new Key("tackle")));
   }
 
   [Fact(DisplayName = "SetMechanics: it should ignore values that are unchanged, including already empty mechanics.")]
   public void Given_SameMechanics_When_SetMechanics_Then_Ignored()
   {
-    Move move = new MoveBuilder().WithUniqueName("tackle").Build();
+    Move move = new MoveBuilder().WithKey("tackle").Build();
     move.ClearChanges();
 
     move.SetMechanics(null, null, null);
@@ -191,7 +191,7 @@ public class MoveTests
   [Fact(DisplayName = "SetMechanics: it should set, replace and clear accuracy, power and power points.")]
   public void Given_CombatStats_When_SetMechanics_Then_Changed()
   {
-    Move move = new MoveBuilder().WithUniqueName("tackle").Build();
+    Move move = new MoveBuilder().WithKey("tackle").Build();
     move.ClearChanges();
     DateTime changedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
@@ -239,7 +239,7 @@ public class MoveTests
   public void Given_PartialMechanicsChange_When_SetMechanics_Then_SnapshotRecorded()
   {
     Move move = new MoveBuilder()
-      .WithUniqueName("tackle")
+      .WithKey("tackle")
       .WithAccuracy(100)
       .WithPower(40)
       .WithPowerPoints(35)
@@ -262,7 +262,7 @@ public class MoveTests
   [InlineData(MoveCategory.Special)]
   public void Given_DamagingCategory_When_SetMechanicsWithPower_Then_PowerStored(MoveCategory category)
   {
-    Move move = new MoveBuilder().WithCategory(category).WithUniqueName("ember").Build();
+    Move move = new MoveBuilder().WithCategory(category).WithKey("ember").Build();
     move.ClearChanges();
 
     move.SetMechanics(new Accuracy(100), new Power(40), new PowerPoints(25));
@@ -274,7 +274,7 @@ public class MoveTests
   [Fact(DisplayName = "SetMechanics: it should accept accuracy and power points on a status move without power.")]
   public void Given_StatusMove_When_SetMechanicsWithoutPower_Then_Changed()
   {
-    Move move = new MoveBuilder().WithCategory(MoveCategory.Status).WithUniqueName("growl").Build();
+    Move move = new MoveBuilder().WithCategory(MoveCategory.Status).WithKey("growl").Build();
     move.ClearChanges();
 
     move.SetMechanics(new Accuracy(100), power: null, new PowerPoints(40));
@@ -289,7 +289,7 @@ public class MoveTests
   [Fact(DisplayName = "SetMechanics: it should throw when a status move is given power.")]
   public void Given_StatusMove_When_SetMechanicsWithPower_Then_StatusMoveCannotHavePowerException()
   {
-    Move move = new MoveBuilder().WithCategory(MoveCategory.Status).WithUniqueName("growl").Build();
+    Move move = new MoveBuilder().WithCategory(MoveCategory.Status).WithKey("growl").Build();
     move.ClearChanges();
     Power power = new(40);
 
@@ -307,7 +307,7 @@ public class MoveTests
   [Fact(DisplayName = "Update: it should ignore absent optionals and identical values.")]
   public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
   {
-    Move move = new MoveBuilder().WithUniqueName("tackle").Build();
+    Move move = new MoveBuilder().WithKey("tackle").Build();
     move.Update(new Optional<DisplayName>(new DisplayName("Tackle")), description: null);
     move.ClearChanges();
 
@@ -321,7 +321,7 @@ public class MoveTests
   [Fact(DisplayName = "Update: it should ignore an explicit clear when the field is already empty.")]
   public void Given_EmptyFields_When_Clearing_Then_Ignored()
   {
-    Move move = new MoveBuilder().WithUniqueName("tackle").Build();
+    Move move = new MoveBuilder().WithKey("tackle").Build();
     move.ClearChanges();
 
     move.Update(new Optional<DisplayName>(null), new Optional<Description>(null));
@@ -334,7 +334,7 @@ public class MoveTests
   [Fact(DisplayName = "Update: it should set, replace and clear the display name and description.")]
   public void Given_NewValues_When_Update_Then_Changed()
   {
-    Move move = new MoveBuilder().WithUniqueName("tackle").Build();
+    Move move = new MoveBuilder().WithKey("tackle").Build();
     move.ClearChanges();
     DateTime updatedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
@@ -367,7 +367,7 @@ public class MoveTests
   [Fact(DisplayName = "Update: it should record only the fields that actually changed.")]
   public void Given_PartialChange_When_Update_Then_UnchangedFieldOmitted()
   {
-    Move move = new MoveBuilder().WithUniqueName("tackle").Build();
+    Move move = new MoveBuilder().WithKey("tackle").Build();
     move.Update(new Optional<DisplayName>(new DisplayName("Tackle")), new Optional<Description>(new Description("Normal.")));
     move.ClearChanges();
 
@@ -383,7 +383,7 @@ public class MoveTests
   [Fact(DisplayName = "Delete: it should delete the move and ignore a second deletion.")]
   public void Given_Move_When_Delete_Then_DeletedOnce()
   {
-    Move move = new MoveBuilder().WithUniqueName("tackle").Build();
+    Move move = new MoveBuilder().WithKey("tackle").Build();
     move.ClearChanges();
     DateTime deletedOn = new(2026, 6, 7, 8, 9, 10, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
@@ -407,11 +407,11 @@ public class MoveTests
     Move original = new MoveBuilder()
       .WithType(PokemonType.Fire)
       .WithCategory(MoveCategory.Special)
-      .WithUniqueName("ember")
+      .WithKey("ember")
       .Build();
     original.Update(new Optional<DisplayName>(new DisplayName("Ember")), new Optional<Description>(new Description("A small flame.")));
     original.SetMechanics(new Accuracy(100), new Power(40), new PowerPoints(25));
-    original.SetUniqueName(new UniqueName("flamethrower"));
+    original.SetKey(new Key("flamethrower"));
     original.SetMechanics(new Accuracy(100), new Power(90), new PowerPoints(15));
     original.Delete();
 
@@ -422,7 +422,7 @@ public class MoveTests
     Assert.Equal(original.WorldId, restored.WorldId);
     Assert.Equal(PokemonType.Fire, restored.Type);
     Assert.Equal(MoveCategory.Special, restored.Category);
-    Assert.Equal("flamethrower", restored.UniqueName.Value);
+    Assert.Equal("flamethrower", restored.Key.Value);
     Assert.Equal("Ember", restored.DisplayName?.Value);
     Assert.Equal("A small flame.", restored.Description?.Value);
     Assert.Equal((byte)100, restored.Accuracy?.Value);
@@ -438,8 +438,8 @@ public class MoveTests
   {
     WorldId worldId = WorldId.NewId();
     Guid id = _faker.Random.Guid();
-    Move left = new MoveBuilder().WithWorldId(worldId).WithId(id).WithUniqueName("left").Build();
-    Move right = new MoveBuilder().WithWorldId(worldId).WithId(id).WithUniqueName("right").Build();
+    Move left = new MoveBuilder().WithWorldId(worldId).WithId(id).WithKey("left").Build();
+    Move right = new MoveBuilder().WithWorldId(worldId).WithId(id).WithKey("right").Build();
     left.Update(new Optional<DisplayName>(new DisplayName("Left Move")));
 
     Assert.True(left.Equals(right));

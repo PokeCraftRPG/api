@@ -11,7 +11,7 @@ public class TrainerBuilder
 
   private WorldId? _worldId;
   private Guid? _id;
-  private string? _uniqueName;
+  private string? _key;
   private DateTime? _createdOn;
   private UserId? _userId;
   private bool _displayNameSet;
@@ -47,9 +47,9 @@ public class TrainerBuilder
     return this;
   }
 
-  public TrainerBuilder WithUniqueName(string uniqueName)
+  public TrainerBuilder WithKey(string key)
   {
-    _uniqueName = uniqueName;
+    _key = key;
     return this;
   }
 
@@ -118,8 +118,8 @@ public class TrainerBuilder
   {
     WorldId worldId = _worldId ?? WorldId.NewId();
     TrainerId trainerId = new(worldId, _id ?? Guid.NewGuid());
-    UniqueName uniqueName = new(_uniqueName ?? _faker.Internet.DomainWord());
-    Trainer trainer = new(trainerId, uniqueName, _createdOn, _userId);
+    Key key = new(_key ?? _faker.Internet.DomainWord());
+    Trainer trainer = new(trainerId, key, _createdOn, _userId);
     if (_displayNameSet || _descriptionSet)
     {
       trainer.Update(
