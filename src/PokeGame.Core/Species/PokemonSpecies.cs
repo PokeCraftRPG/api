@@ -74,22 +74,6 @@ public sealed class PokemonSpecies : AggregateRoot, IEntityProvider
 
   public EntityKey GetEntityKey() => new(EntityType, EntityId, WorldId);
 
-  public void RemoveRegionalNumber(Region region, DateTime? removedOn, UserId? userId = null)
-    => RemoveRegionalNumber(region.Id, removedOn, userId);
-  public void RemoveRegionalNumber(RegionId regionId, DateTime? removedOn, UserId? userId = null)
-  {
-    WorldMismatchException.ThrowIfMismatch(this, regionId);
-
-    if (_regionalNumbers.ContainsKey(regionId))
-    {
-      Raise(new SpeciesRegionalNumberRemoved(regionId), removedOn, userId);
-    }
-  }
-  private void Handle(SpeciesRegionalNumberRemoved @event)
-  {
-    _regionalNumbers.Remove(@event.RegionId);
-  }
-
   public void Rename(Name? name, DateTime? renamedOn = null, UserId? userId = null)
   {
     if (!Equals(Name, name))
@@ -145,8 +129,37 @@ public sealed class PokemonSpecies : AggregateRoot, IEntityProvider
     GrowthRate = @event.GrowthRate;
   }
 
+  #region Regional Numbers
+  public Number FindRegionalNumber(Region region) => FindRegionalNumber(region.Id);
+  public Number FindRegionalNumber(RegionId regionId)
+    => TryGetRegionalNumber(regionId) ?? throw new InvalidOperationException($"The regional 'RegionId={regionId}' number was not found on species '{this}'.");
+
+  public bool HasRegionalNumber(Region region) => HasRegionalNumber(region.Id);
+  public bool HasRegionalNumber(RegionId regionId)
+  {
+    WorldMismatchException.ThrowIfMismatch(this, regionId);
+
+    return _regionalNumbers.ContainsKey(regionId);
+  }
+
+  public void RemoveRegionalNumber(Region region, DateTime? removedOn, UserId? userId = null)
+  => RemoveRegionalNumber(region.Id, removedOn, userId);
+  public void RemoveRegionalNumber(RegionId regionId, DateTime? removedOn, UserId? userId = null)
+  {
+    WorldMismatchException.ThrowIfMismatch(this, regionId);
+
+    if (_regionalNumbers.ContainsKey(regionId))
+    {
+      Raise(new SpeciesRegionalNumberRemoved(regionId), removedOn, userId);
+    }
+  }
+  private void Handle(SpeciesRegionalNumberRemoved @event)
+  {
+    _regionalNumbers.Remove(@event.RegionId);
+  }
+
   public void SetRegionalNumber(Region region, Number number, DateTime? changedOn = null, UserId? userId = null)
-    => SetRegionalNumber(region.Id, number, changedOn, userId);
+  => SetRegionalNumber(region.Id, number, changedOn, userId);
   public void SetRegionalNumber(RegionId regionId, Number number, DateTime? changedOn = null, UserId? userId = null)
   {
     WorldMismatchException.ThrowIfMismatch(this, regionId);
@@ -160,6 +173,15 @@ public sealed class PokemonSpecies : AggregateRoot, IEntityProvider
   {
     _regionalNumbers[@event.RegionId] = @event.Number;
   }
+
+  public Number? TryGetRegionalNumber(Region region) => TryGetRegionalNumber(region.Id);
+  public Number? TryGetRegionalNumber(RegionId regionId)
+  {
+    WorldMismatchException.ThrowIfMismatch(this, regionId);
+
+    return _regionalNumbers.GetValueOrDefault(regionId);
+  }
+  #endregion
 
   public override string ToString() => $"{Name?.Value ?? Key.Value} | {base.ToString()}";
 }

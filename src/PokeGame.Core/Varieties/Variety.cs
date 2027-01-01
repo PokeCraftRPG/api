@@ -25,7 +25,8 @@ public sealed class Variety : AggregateRoot, IEntityProvider
   public GenderRatio? GenderRatio { get; private set; }
   public Genus? Genus { get; private set; }
 
-  // TODO(fpion): Moves
+  private readonly Dictionary<Guid, VarietyMove> _moves = [];
+  public IReadOnlyDictionary<Guid, VarietyMove> Moves => _moves.AsReadOnly();
 
   public Variety() : base()
   {
@@ -121,6 +122,52 @@ public sealed class Variety : AggregateRoot, IEntityProvider
     GenderRatio = @event.GenderRatio;
     Genus = @event.Genus;
   }
+
+  #region Moves
+  public void AddMove(VarietyMove move, DateTime? addedOn = null, UserId? userId = null) => SetMove(Guid.NewGuid(), move, addedOn, userId);
+
+  public VarietyMove FindMove(Guid id) => TryGetMove(id) ?? throw new InvalidOperationException($"The move 'Id={id}' was not found on variety '{this}'.");
+
+  public bool HasMove(Guid id) => _moves.ContainsKey(id);
+
+  public void RemoveMove(Guid id, DateTime? removedOn = null, UserId? userId = null)
+  {
+    if (HasMove(id))
+    {
+      Raise(new VarietyMoveRemoved(id), removedOn, userId);
+    }
+  }
+  private void Handle(VarietyMoveRemoved @event)
+  {
+    _moves.Remove(@event.Id);
+  }
+
+  public void SetMove(Guid id, VarietyMove move, DateTime? changedOn = null, UserId? userId = null)
+  {
+    WorldMismatchException.ThrowIfMismatch(this, move.MoveId);
+
+    VarietyMove? existingMove = TryGetMove(id);
+    if (!Equals(existingMove, move))
+    {
+      if (existingMove is not null && !Equals(existingMove.MoveId, move.MoveId))
+      {
+        throw new ImmutablePropertyException<Guid>(this, existingMove.MoveId.EntityId, move.MoveId.EntityId, nameof(VarietyMove.MoveId));
+      }
+      else if (_moves.Any(pair => pair.Key != id && pair.Value.Equals(move)))
+      {
+        throw new DuplicateVarietyMoveException(this, id, move);
+      }
+
+      Raise(new VarietyMoveChanged(id, move), changedOn, userId);
+    }
+  }
+  private void Handle(VarietyMoveChanged @event)
+  {
+    _moves[@event.Id] = @event.Move;
+  }
+
+  public VarietyMove? TryGetMove(Guid id) => _moves.GetValueOrDefault(id);
+  #endregion
 
   public override string ToString() => $"{Name?.Value ?? Key.Value} | {base.ToString()}";
 }
