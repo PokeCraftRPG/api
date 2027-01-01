@@ -14,7 +14,7 @@ public sealed class Move : AggregateRoot, IEntityProvider
   public PokemonType Type { get; private set; }
   public MoveCategory Category { get; private set; }
 
-  private Key? _key = null;
+  private Key? _key;
   public Key Key => _key ?? throw new InvalidOperationException("The move has not been initialized.");
   public Name? Name { get; private set; }
   public Description? Description { get; private set; }

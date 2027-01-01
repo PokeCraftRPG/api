@@ -16,7 +16,7 @@ public sealed class PokemonSpecies : AggregateRoot, IEntityProvider
   public Number Number => _number ?? throw new InvalidOperationException("The species has not been initialized.");
   public SpeciesCategory Category { get; private set; }
 
-  private Key? _key = null;
+  private Key? _key;
   public Key Key => _key ?? throw new InvalidOperationException("The species has not been initialized.");
   public Name? Name { get; private set; }
   public Description? Description { get; private set; }

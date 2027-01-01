@@ -19,6 +19,16 @@ internal static class ValidationExtensions
     return ruleBuilder.NotEmpty();
   }
 
+  public static IRuleBuilderOptions<T, byte> GenderRatio<T>(this IRuleBuilder<T, byte> ruleBuilder)
+  {
+    return ruleBuilder.InclusiveBetween(Varieties.GenderRatio.AllMale, Varieties.GenderRatio.AllFemale);
+  }
+
+  public static IRuleBuilderOptions<T, string> Genus<T>(this IRuleBuilder<T, string> ruleBuilder)
+  {
+    return ruleBuilder.NotEmpty().MaximumLength(Varieties.Genus.MaximumLength);
+  }
+
   public static IRuleBuilderOptions<T, string> Key<T>(this IRuleBuilder<T, string> ruleBuilder)
   {
     return ruleBuilder.NotEmpty().MaximumLength(Core.Key.MaximumLength).SetValidator(new SlugValidator<T>());
