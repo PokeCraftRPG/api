@@ -22,7 +22,7 @@ public class WorldTests
     Assert.Equal(id.ToGuid(), world.EntityId);
     Assert.Equal(ownerId, world.OwnerId);
     Assert.Equal("kanto-region", world.Key.Value);
-    Assert.Null(world.DisplayName);
+    Assert.Null(world.Name);
     Assert.Null(world.Description);
     Assert.Equal(1, world.Version);
     Assert.Equal(createdOn, world.CreatedOn);
@@ -91,17 +91,17 @@ public class WorldTests
   public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
   {
     World world = new WorldBuilder().WithKey("kanto").Build();
-    world.Update(new Optional<DisplayName>(new DisplayName("Kanto")), description: null);
+    world.Update(new Optional<Name>(new Name("Kanto")), description: null);
     world.ClearChanges();
 
-    world.Update(displayName: null, description: null);
-    world.Update(new Optional<DisplayName>(new DisplayName("Kanto")), description: null);
+    world.Update(name: null, description: null);
+    world.Update(new Optional<Name>(new Name("Kanto")), description: null);
 
     Assert.False(world.HasChanges);
-    Assert.Equal("Kanto", world.DisplayName?.Value);
+    Assert.Equal("Kanto", world.Name?.Value);
   }
 
-  [Fact(DisplayName = "Update: it should set, replace and clear the display name and description.")]
+  [Fact(DisplayName = "Update: it should set, replace and clear the name and description.")]
   public void Given_NewValues_When_Update_Then_Changed()
   {
     World world = new WorldBuilder().WithKey("kanto").Build();
@@ -110,27 +110,27 @@ public class WorldTests
     UserId userId = new(Guid.NewGuid());
 
     world.Update(
-      new Optional<DisplayName>(new DisplayName("Kanto")),
+      new Optional<Name>(new Name("Kanto")),
       new Optional<Description>(new Description("A starting region.")),
       updatedOn,
       userId);
 
-    Assert.Equal("Kanto", world.DisplayName?.Value);
+    Assert.Equal("Kanto", world.Name?.Value);
     Assert.Equal("A starting region.", world.Description?.Value);
     Assert.Equal(updatedOn, world.UpdatedOn);
     Assert.Equal(userId, world.UpdatedBy);
     WorldUpdated updated = Assert.IsType<WorldUpdated>(Assert.Single(world.Changes));
     Assert.True(updated.HasChanges);
-    Assert.Equal("Kanto", updated.DisplayName?.Value?.Value);
+    Assert.Equal("Kanto", updated.Name?.Value?.Value);
     Assert.Equal("A starting region.", updated.Description?.Value?.Value);
 
     world.ClearChanges();
-    world.Update(new Optional<DisplayName>(null), new Optional<Description>(null));
+    world.Update(new Optional<Name>(null), new Optional<Description>(null));
 
-    Assert.Null(world.DisplayName);
+    Assert.Null(world.Name);
     Assert.Null(world.Description);
     WorldUpdated cleared = Assert.IsType<WorldUpdated>(Assert.Single(world.Changes));
-    Assert.Null(cleared.DisplayName?.Value);
+    Assert.Null(cleared.Name?.Value);
     Assert.Null(cleared.Description?.Value);
   }
 
@@ -138,15 +138,15 @@ public class WorldTests
   public void Given_PartialChange_When_Update_Then_UnchangedFieldOmitted()
   {
     World world = new WorldBuilder().WithKey("kanto").Build();
-    world.Update(new Optional<DisplayName>(new DisplayName("Kanto")), new Optional<Description>(new Description("Region.")));
+    world.Update(new Optional<Name>(new Name("Kanto")), new Optional<Description>(new Description("Region.")));
     world.ClearChanges();
 
-    world.Update(new Optional<DisplayName>(new DisplayName("Kanto")), new Optional<Description>(new Description("Updated region.")));
+    world.Update(new Optional<Name>(new Name("Kanto")), new Optional<Description>(new Description("Updated region.")));
 
     WorldUpdated updated = Assert.IsType<WorldUpdated>(Assert.Single(world.Changes));
-    Assert.Null(updated.DisplayName);
+    Assert.Null(updated.Name);
     Assert.Equal("Updated region.", updated.Description?.Value?.Value);
-    Assert.Equal("Kanto", world.DisplayName?.Value);
+    Assert.Equal("Kanto", world.Name?.Value);
     Assert.Equal("Updated region.", world.Description?.Value);
   }
 
@@ -175,7 +175,7 @@ public class WorldTests
   public void Given_History_When_LoadFromChanges_Then_StateRestored()
   {
     World original = new WorldBuilder().WithKey("kanto").Build();
-    original.Update(new Optional<DisplayName>(new DisplayName("Kanto")), new Optional<Description>(new Description("Region.")));
+    original.Update(new Optional<Name>(new Name("Kanto")), new Optional<Description>(new Description("Region.")));
     original.SetKey(new Key("johto"));
     original.Delete();
 
@@ -185,20 +185,20 @@ public class WorldTests
     Assert.Equal(original.Id, restored.Id);
     Assert.Equal(original.OwnerId, restored.OwnerId);
     Assert.Equal("johto", restored.Key.Value);
-    Assert.Equal("Kanto", restored.DisplayName?.Value);
+    Assert.Equal("Kanto", restored.Name?.Value);
     Assert.Equal("Region.", restored.Description?.Value);
     Assert.True(restored.IsDeleted);
     Assert.Equal(original.Version, restored.Version);
     Assert.False(restored.HasChanges);
   }
 
-  [Fact(DisplayName = "Equals/GetHashCode/ToString: it should compare by identifier and prefer the display name.")]
+  [Fact(DisplayName = "Equals/GetHashCode/ToString: it should compare by identifier and prefer the name.")]
   public void Given_SameId_When_Equals_Then_True()
   {
     Guid id = _faker.Random.Guid();
     World left = new WorldBuilder().WithId(id).WithKey("left").Build();
     World right = new WorldBuilder().WithId(id).WithKey("right").Build();
-    left.Update(new Optional<DisplayName>(new DisplayName("Left World")));
+    left.Update(new Optional<Name>(new Name("Left World")));
 
     Assert.True(left.Equals(right));
     Assert.Equal(left.GetHashCode(), right.GetHashCode());

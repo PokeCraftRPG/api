@@ -14,9 +14,9 @@ internal static class ValidationExtensions
     return ruleBuilder.NotEmpty();
   }
 
-  public static IRuleBuilderOptions<T, string> DisplayName<T>(this IRuleBuilder<T, string> ruleBuilder)
+  public static IRuleBuilderOptions<T, string> Name<T>(this IRuleBuilder<T, string> ruleBuilder)
   {
-    return ruleBuilder.NotEmpty().MaximumLength(Core.DisplayName.MaximumLength);
+    return ruleBuilder.NotEmpty().MaximumLength(Core.Name.MaximumLength);
   }
 
   public static IRuleBuilderOptions<T, string> Key<T>(this IRuleBuilder<T, string> ruleBuilder)

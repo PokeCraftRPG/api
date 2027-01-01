@@ -13,7 +13,7 @@ public sealed class Region : AggregateRoot, IEntityProvider
 
   private Key? _key = null;
   public Key Key => _key ?? throw new InvalidOperationException("The region has not been initialized.");
-  public DisplayName? DisplayName { get; private set; }
+  public Name? Name { get; private set; }
   public Description? Description { get; private set; }
 
   public Region() : base()
@@ -52,10 +52,10 @@ public sealed class Region : AggregateRoot, IEntityProvider
     _key = @event.Key;
   }
 
-  public void Update(Optional<DisplayName>? displayName = null, Optional<Description>? description = null, DateTime? updatedOn = null, UserId? userId = null)
+  public void Update(Optional<Name>? name = null, Optional<Description>? description = null, DateTime? updatedOn = null, UserId? userId = null)
   {
     RegionUpdated @event = new(
-      displayName is null || Equals(displayName.Value, DisplayName) ? null : displayName,
+      name is null || Equals(name.Value, Name) ? null : name,
       description is null || Equals(description.Value, Description) ? null : description);
 
     if (@event.HasChanges)
@@ -65,9 +65,9 @@ public sealed class Region : AggregateRoot, IEntityProvider
   }
   private void Handle(RegionUpdated @event)
   {
-    if (@event.DisplayName is not null)
+    if (@event.Name is not null)
     {
-      DisplayName = @event.DisplayName.Value;
+      Name = @event.Name.Value;
     }
     if (@event.Description is not null)
     {
@@ -75,5 +75,5 @@ public sealed class Region : AggregateRoot, IEntityProvider
     }
   }
 
-  public override string ToString() => $"{DisplayName?.Value ?? Key.Value} | {base.ToString()}";
+  public override string ToString() => $"{Name?.Value ?? Key.Value} | {base.ToString()}";
 }

@@ -24,7 +24,7 @@ public class RegionTests
     Assert.Equal(world.Id, region.WorldId);
     Assert.Equal(id.EntityId, region.EntityId);
     Assert.Equal("kanto", region.Key.Value);
-    Assert.Null(region.DisplayName);
+    Assert.Null(region.Name);
     Assert.Null(region.Description);
     Assert.Equal(1, region.Version);
     Assert.Equal(createdOn, region.CreatedOn);
@@ -92,14 +92,14 @@ public class RegionTests
   public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
   {
     Region region = new RegionBuilder().WithKey("kanto").Build();
-    region.Update(new Optional<DisplayName>(new DisplayName("Kanto")), description: null);
+    region.Update(new Optional<Name>(new Name("Kanto")), description: null);
     region.ClearChanges();
 
-    region.Update(displayName: null, description: null);
-    region.Update(new Optional<DisplayName>(new DisplayName("Kanto")), description: null);
+    region.Update(name: null, description: null);
+    region.Update(new Optional<Name>(new Name("Kanto")), description: null);
 
     Assert.False(region.HasChanges);
-    Assert.Equal("Kanto", region.DisplayName?.Value);
+    Assert.Equal("Kanto", region.Name?.Value);
   }
 
   [Fact(DisplayName = "Update: it should ignore an explicit clear when the field is already empty.")]
@@ -108,14 +108,14 @@ public class RegionTests
     Region region = new RegionBuilder().WithKey("kanto").Build();
     region.ClearChanges();
 
-    region.Update(new Optional<DisplayName>(null), new Optional<Description>(null));
+    region.Update(new Optional<Name>(null), new Optional<Description>(null));
 
     Assert.False(region.HasChanges);
-    Assert.Null(region.DisplayName);
+    Assert.Null(region.Name);
     Assert.Null(region.Description);
   }
 
-  [Fact(DisplayName = "Update: it should set, replace and clear the display name and description.")]
+  [Fact(DisplayName = "Update: it should set, replace and clear the name and description.")]
   public void Given_NewValues_When_Update_Then_Changed()
   {
     Region region = new RegionBuilder().WithKey("kanto").Build();
@@ -124,27 +124,27 @@ public class RegionTests
     UserId userId = new(Guid.NewGuid());
 
     region.Update(
-      new Optional<DisplayName>(new DisplayName("Kanto")),
+      new Optional<Name>(new Name("Kanto")),
       new Optional<Description>(new Description("A starting region.")),
       updatedOn,
       userId);
 
-    Assert.Equal("Kanto", region.DisplayName?.Value);
+    Assert.Equal("Kanto", region.Name?.Value);
     Assert.Equal("A starting region.", region.Description?.Value);
     Assert.Equal(updatedOn, region.UpdatedOn);
     Assert.Equal(userId, region.UpdatedBy);
     RegionUpdated updated = Assert.IsType<RegionUpdated>(Assert.Single(region.Changes));
     Assert.True(updated.HasChanges);
-    Assert.Equal("Kanto", updated.DisplayName?.Value?.Value);
+    Assert.Equal("Kanto", updated.Name?.Value?.Value);
     Assert.Equal("A starting region.", updated.Description?.Value?.Value);
 
     region.ClearChanges();
-    region.Update(new Optional<DisplayName>(null), new Optional<Description>(null));
+    region.Update(new Optional<Name>(null), new Optional<Description>(null));
 
-    Assert.Null(region.DisplayName);
+    Assert.Null(region.Name);
     Assert.Null(region.Description);
     RegionUpdated cleared = Assert.IsType<RegionUpdated>(Assert.Single(region.Changes));
-    Assert.Null(cleared.DisplayName?.Value);
+    Assert.Null(cleared.Name?.Value);
     Assert.Null(cleared.Description?.Value);
   }
 
@@ -152,15 +152,15 @@ public class RegionTests
   public void Given_PartialChange_When_Update_Then_UnchangedFieldOmitted()
   {
     Region region = new RegionBuilder().WithKey("kanto").Build();
-    region.Update(new Optional<DisplayName>(new DisplayName("Kanto")), new Optional<Description>(new Description("Region.")));
+    region.Update(new Optional<Name>(new Name("Kanto")), new Optional<Description>(new Description("Region.")));
     region.ClearChanges();
 
-    region.Update(new Optional<DisplayName>(new DisplayName("Kanto")), new Optional<Description>(new Description("Updated region.")));
+    region.Update(new Optional<Name>(new Name("Kanto")), new Optional<Description>(new Description("Updated region.")));
 
     RegionUpdated updated = Assert.IsType<RegionUpdated>(Assert.Single(region.Changes));
-    Assert.Null(updated.DisplayName);
+    Assert.Null(updated.Name);
     Assert.Equal("Updated region.", updated.Description?.Value?.Value);
-    Assert.Equal("Kanto", region.DisplayName?.Value);
+    Assert.Equal("Kanto", region.Name?.Value);
     Assert.Equal("Updated region.", region.Description?.Value);
   }
 
@@ -189,7 +189,7 @@ public class RegionTests
   public void Given_History_When_LoadFromChanges_Then_StateRestored()
   {
     Region original = new RegionBuilder().WithKey("kanto").Build();
-    original.Update(new Optional<DisplayName>(new DisplayName("Kanto")), new Optional<Description>(new Description("Region.")));
+    original.Update(new Optional<Name>(new Name("Kanto")), new Optional<Description>(new Description("Region.")));
     original.SetKey(new Key("johto"));
     original.Delete();
 
@@ -199,21 +199,21 @@ public class RegionTests
     Assert.Equal(original.Id, restored.Id);
     Assert.Equal(original.WorldId, restored.WorldId);
     Assert.Equal("johto", restored.Key.Value);
-    Assert.Equal("Kanto", restored.DisplayName?.Value);
+    Assert.Equal("Kanto", restored.Name?.Value);
     Assert.Equal("Region.", restored.Description?.Value);
     Assert.True(restored.IsDeleted);
     Assert.Equal(original.Version, restored.Version);
     Assert.False(restored.HasChanges);
   }
 
-  [Fact(DisplayName = "Equals/GetHashCode/ToString: it should compare by identifier and prefer the display name.")]
+  [Fact(DisplayName = "Equals/GetHashCode/ToString: it should compare by identifier and prefer the name.")]
   public void Given_SameId_When_Equals_Then_True()
   {
     WorldId worldId = WorldId.NewId();
     Guid id = _faker.Random.Guid();
     Region left = new RegionBuilder().WithWorldId(worldId).WithId(id).WithKey("left").Build();
     Region right = new RegionBuilder().WithWorldId(worldId).WithId(id).WithKey("right").Build();
-    left.Update(new Optional<DisplayName>(new DisplayName("Left Region")));
+    left.Update(new Optional<Name>(new Name("Left Region")));
 
     Assert.True(left.Equals(right));
     Assert.Equal(left.GetHashCode(), right.GetHashCode());

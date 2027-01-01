@@ -24,7 +24,7 @@ public class AbilityTests
     Assert.Equal(world.Id, ability.WorldId);
     Assert.Equal(id.EntityId, ability.EntityId);
     Assert.Equal("overgrow", ability.Key.Value);
-    Assert.Null(ability.DisplayName);
+    Assert.Null(ability.Name);
     Assert.Null(ability.Description);
     Assert.Equal(1, ability.Version);
     Assert.Equal(createdOn, ability.CreatedOn);
@@ -92,14 +92,14 @@ public class AbilityTests
   public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
   {
     Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
-    ability.Update(new Optional<DisplayName>(new DisplayName("Overgrow")), description: null);
+    ability.Update(new Optional<Name>(new Name("Overgrow")), description: null);
     ability.ClearChanges();
 
-    ability.Update(displayName: null, description: null);
-    ability.Update(new Optional<DisplayName>(new DisplayName("Overgrow")), description: null);
+    ability.Update(name: null, description: null);
+    ability.Update(new Optional<Name>(new Name("Overgrow")), description: null);
 
     Assert.False(ability.HasChanges);
-    Assert.Equal("Overgrow", ability.DisplayName?.Value);
+    Assert.Equal("Overgrow", ability.Name?.Value);
   }
 
   [Fact(DisplayName = "Update: it should ignore an explicit clear when the field is already empty.")]
@@ -108,14 +108,14 @@ public class AbilityTests
     Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
     ability.ClearChanges();
 
-    ability.Update(new Optional<DisplayName>(null), new Optional<Description>(null));
+    ability.Update(new Optional<Name>(null), new Optional<Description>(null));
 
     Assert.False(ability.HasChanges);
-    Assert.Null(ability.DisplayName);
+    Assert.Null(ability.Name);
     Assert.Null(ability.Description);
   }
 
-  [Fact(DisplayName = "Update: it should set, replace and clear the display name and description.")]
+  [Fact(DisplayName = "Update: it should set, replace and clear the name and description.")]
   public void Given_NewValues_When_Update_Then_Changed()
   {
     Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
@@ -124,27 +124,27 @@ public class AbilityTests
     UserId userId = new(Guid.NewGuid());
 
     ability.Update(
-      new Optional<DisplayName>(new DisplayName("Overgrow")),
+      new Optional<Name>(new Name("Overgrow")),
       new Optional<Description>(new Description("Restores HP in sunlight.")),
       updatedOn,
       userId);
 
-    Assert.Equal("Overgrow", ability.DisplayName?.Value);
+    Assert.Equal("Overgrow", ability.Name?.Value);
     Assert.Equal("Restores HP in sunlight.", ability.Description?.Value);
     Assert.Equal(updatedOn, ability.UpdatedOn);
     Assert.Equal(userId, ability.UpdatedBy);
     AbilityUpdated updated = Assert.IsType<AbilityUpdated>(Assert.Single(ability.Changes));
     Assert.True(updated.HasChanges);
-    Assert.Equal("Overgrow", updated.DisplayName?.Value?.Value);
+    Assert.Equal("Overgrow", updated.Name?.Value?.Value);
     Assert.Equal("Restores HP in sunlight.", updated.Description?.Value?.Value);
 
     ability.ClearChanges();
-    ability.Update(new Optional<DisplayName>(null), new Optional<Description>(null));
+    ability.Update(new Optional<Name>(null), new Optional<Description>(null));
 
-    Assert.Null(ability.DisplayName);
+    Assert.Null(ability.Name);
     Assert.Null(ability.Description);
     AbilityUpdated cleared = Assert.IsType<AbilityUpdated>(Assert.Single(ability.Changes));
-    Assert.Null(cleared.DisplayName?.Value);
+    Assert.Null(cleared.Name?.Value);
     Assert.Null(cleared.Description?.Value);
   }
 
@@ -152,15 +152,15 @@ public class AbilityTests
   public void Given_PartialChange_When_Update_Then_UnchangedFieldOmitted()
   {
     Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
-    ability.Update(new Optional<DisplayName>(new DisplayName("Overgrow")), new Optional<Description>(new Description("Grass.")));
+    ability.Update(new Optional<Name>(new Name("Overgrow")), new Optional<Description>(new Description("Grass.")));
     ability.ClearChanges();
 
-    ability.Update(new Optional<DisplayName>(new DisplayName("Overgrow")), new Optional<Description>(new Description("Updated grass.")));
+    ability.Update(new Optional<Name>(new Name("Overgrow")), new Optional<Description>(new Description("Updated grass.")));
 
     AbilityUpdated updated = Assert.IsType<AbilityUpdated>(Assert.Single(ability.Changes));
-    Assert.Null(updated.DisplayName);
+    Assert.Null(updated.Name);
     Assert.Equal("Updated grass.", updated.Description?.Value?.Value);
-    Assert.Equal("Overgrow", ability.DisplayName?.Value);
+    Assert.Equal("Overgrow", ability.Name?.Value);
     Assert.Equal("Updated grass.", ability.Description?.Value);
   }
 
@@ -189,7 +189,7 @@ public class AbilityTests
   public void Given_History_When_LoadFromChanges_Then_StateRestored()
   {
     Ability original = new AbilityBuilder().WithKey("overgrow").Build();
-    original.Update(new Optional<DisplayName>(new DisplayName("Overgrow")), new Optional<Description>(new Description("Grass.")));
+    original.Update(new Optional<Name>(new Name("Overgrow")), new Optional<Description>(new Description("Grass.")));
     original.SetKey(new Key("chlorophyll"));
     original.Delete();
 
@@ -199,21 +199,21 @@ public class AbilityTests
     Assert.Equal(original.Id, restored.Id);
     Assert.Equal(original.WorldId, restored.WorldId);
     Assert.Equal("chlorophyll", restored.Key.Value);
-    Assert.Equal("Overgrow", restored.DisplayName?.Value);
+    Assert.Equal("Overgrow", restored.Name?.Value);
     Assert.Equal("Grass.", restored.Description?.Value);
     Assert.True(restored.IsDeleted);
     Assert.Equal(original.Version, restored.Version);
     Assert.False(restored.HasChanges);
   }
 
-  [Fact(DisplayName = "Equals/GetHashCode/ToString: it should compare by identifier and prefer the display name.")]
+  [Fact(DisplayName = "Equals/GetHashCode/ToString: it should compare by identifier and prefer the name.")]
   public void Given_SameId_When_Equals_Then_True()
   {
     WorldId worldId = WorldId.NewId();
     Guid id = _faker.Random.Guid();
     Ability left = new AbilityBuilder().WithWorldId(worldId).WithId(id).WithKey("left").Build();
     Ability right = new AbilityBuilder().WithWorldId(worldId).WithId(id).WithKey("right").Build();
-    left.Update(new Optional<DisplayName>(new DisplayName("Left Ability")));
+    left.Update(new Optional<Name>(new Name("Left Ability")));
 
     Assert.True(left.Equals(right));
     Assert.Equal(left.GetHashCode(), right.GetHashCode());
