@@ -88,80 +88,102 @@ public class RegionTests
     Assert.Equal("johto", changed.Key.Value);
   }
 
-  [Fact(DisplayName = "Update: it should ignore absent optionals and identical values.")]
-  public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
+  [Fact(DisplayName = "Rename: it should ignore a value that is unchanged, including an already empty name.")]
+  public void Given_SameName_When_Rename_Then_Ignored()
   {
     Region region = new RegionBuilder().WithKey("kanto").Build();
-    region.Update(new Optional<Name>(new Name("Kanto")), description: null);
     region.ClearChanges();
 
-    region.Update(name: null, description: null);
-    region.Update(new Optional<Name>(new Name("Kanto")), description: null);
+    region.Rename(null);
+    Assert.False(region.HasChanges);
+    Assert.Null(region.Name);
+
+    region.Rename(new Name("Kanto"));
+    region.ClearChanges();
+    region.Rename(new Name("  Kanto  "));
 
     Assert.False(region.HasChanges);
     Assert.Equal("Kanto", region.Name?.Value);
   }
 
-  [Fact(DisplayName = "Update: it should ignore an explicit clear when the field is already empty.")]
-  public void Given_EmptyFields_When_Clearing_Then_Ignored()
+  [Fact(DisplayName = "Rename: it should set, replace and clear the name and record an event.")]
+  public void Given_NewName_When_Rename_Then_Changed()
   {
     Region region = new RegionBuilder().WithKey("kanto").Build();
     region.ClearChanges();
-
-    region.Update(new Optional<Name>(null), new Optional<Description>(null));
-
-    Assert.False(region.HasChanges);
-    Assert.Null(region.Name);
-    Assert.Null(region.Description);
-  }
-
-  [Fact(DisplayName = "Update: it should set, replace and clear the name and description.")]
-  public void Given_NewValues_When_Update_Then_Changed()
-  {
-    Region region = new RegionBuilder().WithKey("kanto").Build();
-    region.ClearChanges();
-    DateTime updatedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+    DateTime renamedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
 
-    region.Update(
-      new Optional<Name>(new Name("Kanto")),
-      new Optional<Description>(new Description("A starting region.")),
-      updatedOn,
-      userId);
+    region.Rename(new Name("Kanto"), renamedOn, userId);
 
     Assert.Equal("Kanto", region.Name?.Value);
-    Assert.Equal("A starting region.", region.Description?.Value);
-    Assert.Equal(updatedOn, region.UpdatedOn);
+    Assert.Equal(renamedOn, region.UpdatedOn);
     Assert.Equal(userId, region.UpdatedBy);
-    RegionUpdated updated = Assert.IsType<RegionUpdated>(Assert.Single(region.Changes));
-    Assert.True(updated.HasChanges);
-    Assert.Equal("Kanto", updated.Name?.Value?.Value);
-    Assert.Equal("A starting region.", updated.Description?.Value?.Value);
+    RegionRenamed renamed = Assert.IsType<RegionRenamed>(Assert.Single(region.Changes));
+    Assert.Equal("Kanto", renamed.Name?.Value);
 
     region.ClearChanges();
-    region.Update(new Optional<Name>(null), new Optional<Description>(null));
+    region.Rename(new Name("Johto"));
+
+    Assert.Equal("Johto", region.Name?.Value);
+    RegionRenamed replaced = Assert.IsType<RegionRenamed>(Assert.Single(region.Changes));
+    Assert.Equal("Johto", replaced.Name?.Value);
+
+    region.ClearChanges();
+    region.Rename(null);
 
     Assert.Null(region.Name);
-    Assert.Null(region.Description);
-    RegionUpdated cleared = Assert.IsType<RegionUpdated>(Assert.Single(region.Changes));
-    Assert.Null(cleared.Name?.Value);
-    Assert.Null(cleared.Description?.Value);
+    RegionRenamed cleared = Assert.IsType<RegionRenamed>(Assert.Single(region.Changes));
+    Assert.Null(cleared.Name);
   }
 
-  [Fact(DisplayName = "Update: it should record only the fields that actually changed.")]
-  public void Given_PartialChange_When_Update_Then_UnchangedFieldOmitted()
+  [Fact(DisplayName = "Describe: it should ignore a value that is unchanged, including an already empty description.")]
+  public void Given_SameDescription_When_Describe_Then_Ignored()
   {
     Region region = new RegionBuilder().WithKey("kanto").Build();
-    region.Update(new Optional<Name>(new Name("Kanto")), new Optional<Description>(new Description("Region.")));
     region.ClearChanges();
 
-    region.Update(new Optional<Name>(new Name("Kanto")), new Optional<Description>(new Description("Updated region.")));
+    region.Describe(null);
+    Assert.False(region.HasChanges);
+    Assert.Null(region.Description);
 
-    RegionUpdated updated = Assert.IsType<RegionUpdated>(Assert.Single(region.Changes));
-    Assert.Null(updated.Name);
-    Assert.Equal("Updated region.", updated.Description?.Value?.Value);
-    Assert.Equal("Kanto", region.Name?.Value);
+    region.Describe(new Description("A starting region."));
+    region.ClearChanges();
+    region.Describe(new Description("  A starting region.  "));
+
+    Assert.False(region.HasChanges);
+    Assert.Equal("A starting region.", region.Description?.Value);
+  }
+
+  [Fact(DisplayName = "Describe: it should set, replace and clear the description and record an event.")]
+  public void Given_NewDescription_When_Describe_Then_Changed()
+  {
+    Region region = new RegionBuilder().WithKey("kanto").Build();
+    region.ClearChanges();
+    DateTime describedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+    UserId userId = new(Guid.NewGuid());
+
+    region.Describe(new Description("A starting region."), describedOn, userId);
+
+    Assert.Equal("A starting region.", region.Description?.Value);
+    Assert.Equal(describedOn, region.UpdatedOn);
+    Assert.Equal(userId, region.UpdatedBy);
+    RegionDescribed described = Assert.IsType<RegionDescribed>(Assert.Single(region.Changes));
+    Assert.Equal("A starting region.", described.Description?.Value);
+
+    region.ClearChanges();
+    region.Describe(new Description("Updated region."));
+
     Assert.Equal("Updated region.", region.Description?.Value);
+    RegionDescribed replaced = Assert.IsType<RegionDescribed>(Assert.Single(region.Changes));
+    Assert.Equal("Updated region.", replaced.Description?.Value);
+
+    region.ClearChanges();
+    region.Describe(null);
+
+    Assert.Null(region.Description);
+    RegionDescribed cleared = Assert.IsType<RegionDescribed>(Assert.Single(region.Changes));
+    Assert.Null(cleared.Description);
   }
 
   [Fact(DisplayName = "Delete: it should delete the region and ignore a second deletion.")]
@@ -189,7 +211,8 @@ public class RegionTests
   public void Given_History_When_LoadFromChanges_Then_StateRestored()
   {
     Region original = new RegionBuilder().WithKey("kanto").Build();
-    original.Update(new Optional<Name>(new Name("Kanto")), new Optional<Description>(new Description("Region.")));
+    original.Rename(new Name("Kanto"));
+    original.Describe(new Description("Region."));
     original.SetKey(new Key("johto"));
     original.Delete();
 
@@ -213,7 +236,7 @@ public class RegionTests
     Guid id = _faker.Random.Guid();
     Region left = new RegionBuilder().WithWorldId(worldId).WithId(id).WithKey("left").Build();
     Region right = new RegionBuilder().WithWorldId(worldId).WithId(id).WithKey("right").Build();
-    left.Update(new Optional<Name>(new Name("Left Region")));
+    left.Rename(new Name("Left Region"));
 
     Assert.True(left.Equals(right));
     Assert.Equal(left.GetHashCode(), right.GetHashCode());

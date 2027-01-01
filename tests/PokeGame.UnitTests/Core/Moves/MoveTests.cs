@@ -304,80 +304,106 @@ public class MoveTests
     Assert.Equal(1, move.Version);
   }
 
-  [Fact(DisplayName = "Update: it should ignore absent optionals and identical values.")]
-  public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
+  [Fact(DisplayName = "Rename: it should ignore a value that is unchanged, including an already empty name.")]
+  public void Given_SameName_When_Rename_Then_Ignored()
   {
     Move move = new MoveBuilder().WithKey("tackle").Build();
-    move.Update(new Optional<Name>(new Name("Tackle")), description: null);
     move.ClearChanges();
 
-    move.Update(name: null, description: null);
-    move.Update(new Optional<Name>(new Name("Tackle")), description: null);
+    move.Rename(null);
+    Assert.False(move.HasChanges);
+    Assert.Null(move.Name);
+
+    move.Rename(new Name("Tackle"));
+    move.ClearChanges();
+    move.Rename(new Name("  Tackle  "));
 
     Assert.False(move.HasChanges);
     Assert.Equal("Tackle", move.Name?.Value);
+    Assert.Equal(2, move.Version);
   }
 
-  [Fact(DisplayName = "Update: it should ignore an explicit clear when the field is already empty.")]
-  public void Given_EmptyFields_When_Clearing_Then_Ignored()
+  [Fact(DisplayName = "Rename: it should set, replace and clear the name and record an event.")]
+  public void Given_NewName_When_Rename_Then_Changed()
   {
     Move move = new MoveBuilder().WithKey("tackle").Build();
     move.ClearChanges();
-
-    move.Update(new Optional<Name>(null), new Optional<Description>(null));
-
-    Assert.False(move.HasChanges);
-    Assert.Null(move.Name);
-    Assert.Null(move.Description);
-  }
-
-  [Fact(DisplayName = "Update: it should set, replace and clear the name and description.")]
-  public void Given_NewValues_When_Update_Then_Changed()
-  {
-    Move move = new MoveBuilder().WithKey("tackle").Build();
-    move.ClearChanges();
-    DateTime updatedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+    DateTime renamedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
 
-    move.Update(
-      new Optional<Name>(new Name("Tackle")),
-      new Optional<Description>(new Description("A physical attack.")),
-      updatedOn,
-      userId);
+    move.Rename(new Name("Tackle"), renamedOn, userId);
 
     Assert.Equal("Tackle", move.Name?.Value);
-    Assert.Equal("A physical attack.", move.Description?.Value);
-    Assert.Equal(updatedOn, move.UpdatedOn);
+    Assert.Equal(2, move.Version);
+    Assert.Equal(renamedOn, move.UpdatedOn);
     Assert.Equal(userId, move.UpdatedBy);
-    MoveUpdated updated = Assert.IsType<MoveUpdated>(Assert.Single(move.Changes));
-    Assert.True(updated.HasChanges);
-    Assert.Equal("Tackle", updated.Name?.Value?.Value);
-    Assert.Equal("A physical attack.", updated.Description?.Value?.Value);
+    MoveRenamed renamed = Assert.IsType<MoveRenamed>(Assert.Single(move.Changes));
+    Assert.Equal("Tackle", renamed.Name?.Value);
 
     move.ClearChanges();
-    move.Update(new Optional<Name>(null), new Optional<Description>(null));
+    move.Rename(new Name("Body Slam"));
+
+    Assert.Equal("Body Slam", move.Name?.Value);
+    MoveRenamed replaced = Assert.IsType<MoveRenamed>(Assert.Single(move.Changes));
+    Assert.Equal("Body Slam", replaced.Name?.Value);
+
+    move.ClearChanges();
+    move.Rename(null);
 
     Assert.Null(move.Name);
-    Assert.Null(move.Description);
-    MoveUpdated cleared = Assert.IsType<MoveUpdated>(Assert.Single(move.Changes));
-    Assert.Null(cleared.Name?.Value);
-    Assert.Null(cleared.Description?.Value);
+    MoveRenamed cleared = Assert.IsType<MoveRenamed>(Assert.Single(move.Changes));
+    Assert.Null(cleared.Name);
   }
 
-  [Fact(DisplayName = "Update: it should record only the fields that actually changed.")]
-  public void Given_PartialChange_When_Update_Then_UnchangedFieldOmitted()
+  [Fact(DisplayName = "Describe: it should ignore a value that is unchanged, including an already empty description.")]
+  public void Given_SameDescription_When_Describe_Then_Ignored()
   {
     Move move = new MoveBuilder().WithKey("tackle").Build();
-    move.Update(new Optional<Name>(new Name("Tackle")), new Optional<Description>(new Description("Normal.")));
     move.ClearChanges();
 
-    move.Update(new Optional<Name>(new Name("Tackle")), new Optional<Description>(new Description("Updated normal.")));
+    move.Describe(null);
+    Assert.False(move.HasChanges);
+    Assert.Null(move.Description);
 
-    MoveUpdated updated = Assert.IsType<MoveUpdated>(Assert.Single(move.Changes));
-    Assert.Null(updated.Name);
-    Assert.Equal("Updated normal.", updated.Description?.Value?.Value);
-    Assert.Equal("Tackle", move.Name?.Value);
-    Assert.Equal("Updated normal.", move.Description?.Value);
+    move.Describe(new Description("A physical attack."));
+    move.ClearChanges();
+    move.Describe(new Description("  A physical attack.  "));
+
+    Assert.False(move.HasChanges);
+    Assert.Equal("A physical attack.", move.Description?.Value);
+    Assert.Equal(2, move.Version);
+  }
+
+  [Fact(DisplayName = "Describe: it should set, replace and clear the description and record an event.")]
+  public void Given_NewDescription_When_Describe_Then_Changed()
+  {
+    Move move = new MoveBuilder().WithKey("tackle").Build();
+    move.ClearChanges();
+    DateTime describedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+    UserId userId = new(Guid.NewGuid());
+
+    move.Describe(new Description("A physical attack."), describedOn, userId);
+
+    Assert.Equal("A physical attack.", move.Description?.Value);
+    Assert.Equal(2, move.Version);
+    Assert.Equal(describedOn, move.UpdatedOn);
+    Assert.Equal(userId, move.UpdatedBy);
+    MoveDescribed described = Assert.IsType<MoveDescribed>(Assert.Single(move.Changes));
+    Assert.Equal("A physical attack.", described.Description?.Value);
+
+    move.ClearChanges();
+    move.Describe(new Description("Deals damage and has no additional effect."));
+
+    Assert.Equal("Deals damage and has no additional effect.", move.Description?.Value);
+    MoveDescribed replaced = Assert.IsType<MoveDescribed>(Assert.Single(move.Changes));
+    Assert.Equal("Deals damage and has no additional effect.", replaced.Description?.Value);
+
+    move.ClearChanges();
+    move.Describe(null);
+
+    Assert.Null(move.Description);
+    MoveDescribed cleared = Assert.IsType<MoveDescribed>(Assert.Single(move.Changes));
+    Assert.Null(cleared.Description);
   }
 
   [Fact(DisplayName = "Delete: it should delete the move and ignore a second deletion.")]
@@ -409,7 +435,8 @@ public class MoveTests
       .WithCategory(MoveCategory.Special)
       .WithKey("ember")
       .Build();
-    original.Update(new Optional<Name>(new Name("Ember")), new Optional<Description>(new Description("A small flame.")));
+    original.Rename(new Name("Ember"));
+    original.Describe(new Description("A small flame."));
     original.SetMechanics(new Accuracy(100), new Power(40), new PowerPoints(25));
     original.SetKey(new Key("flamethrower"));
     original.SetMechanics(new Accuracy(100), new Power(90), new PowerPoints(15));
@@ -440,7 +467,7 @@ public class MoveTests
     Guid id = _faker.Random.Guid();
     Move left = new MoveBuilder().WithWorldId(worldId).WithId(id).WithKey("left").Build();
     Move right = new MoveBuilder().WithWorldId(worldId).WithId(id).WithKey("right").Build();
-    left.Update(new Optional<Name>(new Name("Left Move")));
+    left.Rename(new Name("Left Move"));
 
     Assert.True(left.Equals(right));
     Assert.Equal(left.GetHashCode(), right.GetHashCode());

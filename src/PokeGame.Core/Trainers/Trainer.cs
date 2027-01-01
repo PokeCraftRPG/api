@@ -45,7 +45,31 @@ public sealed class Trainer : AggregateRoot, IEntityProvider
     }
   }
 
+  public void Describe(Description? description, DateTime? describedOn = null, UserId? userId = null)
+  {
+    if (!Equals(Description, description))
+    {
+      Raise(new TrainerDescribed(description), describedOn, userId);
+    }
+  }
+  private void Handle(TrainerDescribed @event)
+  {
+    Description = @event.Description;
+  }
+
   public EntityKey GetEntityKey() => new(EntityType, EntityId, WorldId);
+
+  public void Rename(Name? name, DateTime? renamedOn = null, UserId? userId = null)
+  {
+    if (!Equals(Name, name))
+    {
+      Raise(new TrainerRenamed(name), renamedOn, userId);
+    }
+  }
+  private void Handle(TrainerRenamed @event)
+  {
+    Name = @event.Name;
+  }
 
   public void SetGender(Gender? gender, DateTime? changedOn = null, UserId? userId = null)
   {
@@ -122,29 +146,6 @@ public sealed class Trainer : AggregateRoot, IEntityProvider
   private void Handle(TrainerSpriteChanged @event)
   {
     Sprite = @event.Sprite;
-  }
-
-  public void Update(Optional<Name>? name = null, Optional<Description>? description = null, DateTime? updatedOn = null, UserId? userId = null)
-  {
-    TrainerUpdated @event = new(
-      name is null || Equals(name.Value, Name) ? null : name,
-      description is null || Equals(description.Value, Description) ? null : description);
-
-    if (@event.HasChanges)
-    {
-      Raise(@event, updatedOn, userId);
-    }
-  }
-  private void Handle(TrainerUpdated @event)
-  {
-    if (@event.Name is not null)
-    {
-      Name = @event.Name.Value;
-    }
-    if (@event.Description is not null)
-    {
-      Description = @event.Description.Value;
-    }
   }
 
   public override string ToString() => $"{Name?.Value ?? Key.Value} | {base.ToString()}";

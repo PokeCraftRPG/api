@@ -57,7 +57,31 @@ public sealed class Move : AggregateRoot, IEntityProvider
     }
   }
 
+  public void Describe(Description? description, DateTime? describedOn = null, UserId? userId = null)
+  {
+    if (!Equals(Description, description))
+    {
+      Raise(new MoveDescribed(description), describedOn, userId);
+    }
+  }
+  private void Handle(MoveDescribed @event)
+  {
+    Description = @event.Description;
+  }
+
   public EntityKey GetEntityKey() => new(EntityType, EntityId, WorldId);
+
+  public void Rename(Name? name, DateTime? renamedOn = null, UserId? userId = null)
+  {
+    if (!Equals(Name, name))
+    {
+      Raise(new MoveRenamed(name), renamedOn, userId);
+    }
+  }
+  private void Handle(MoveRenamed @event)
+  {
+    Name = @event.Name;
+  }
 
   public void SetKey(Key key, DateTime? changedOn = null, UserId? userId = null)
   {
@@ -88,29 +112,6 @@ public sealed class Move : AggregateRoot, IEntityProvider
     Accuracy = @event.Accuracy;
     Power = @event.Power;
     PowerPoints = @event.PowerPoints;
-  }
-
-  public void Update(Optional<Name>? name = null, Optional<Description>? description = null, DateTime? updatedOn = null, UserId? userId = null)
-  {
-    MoveUpdated @event = new(
-      name is null || Equals(name.Value, Name) ? null : name,
-      description is null || Equals(description.Value, Description) ? null : description);
-
-    if (@event.HasChanges)
-    {
-      Raise(@event, updatedOn, userId);
-    }
-  }
-  private void Handle(MoveUpdated @event)
-  {
-    if (@event.Name is not null)
-    {
-      Name = @event.Name.Value;
-    }
-    if (@event.Description is not null)
-    {
-      Description = @event.Description.Value;
-    }
   }
 
   public override string ToString() => $"{Name?.Value ?? Key.Value} | {base.ToString()}";

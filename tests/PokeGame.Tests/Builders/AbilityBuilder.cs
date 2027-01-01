@@ -75,11 +75,13 @@ public class AbilityBuilder
     AbilityId abilityId = new(worldId, _id ?? Guid.NewGuid());
     Key key = new(_key ?? _faker.Internet.DomainWord());
     Ability ability = new(abilityId, key, _createdOn, _userId);
-    if (_nameSet || _descriptionSet)
+    if (_nameSet)
     {
-      ability.Update(
-        _nameSet ? new Optional<Name>(Name.TryCreate(_name)) : null,
-        _descriptionSet ? new Optional<Description>(Description.TryCreate(_description)) : null);
+      ability.Rename(Name.TryCreate(_name));
+    }
+    if (_descriptionSet)
+    {
+      ability.Describe(Description.TryCreate(_description));
     }
 
     return ability;
