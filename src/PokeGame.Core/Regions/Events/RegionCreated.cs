@@ -1,3 +1,3 @@
 ﻿namespace PokeGame.Core.Regions.Events;
 
-public sealed record RegionCreated(UniqueName UniqueName) : DomainEvent;
+public sealed record RegionCreated(Key Key) : DomainEvent;

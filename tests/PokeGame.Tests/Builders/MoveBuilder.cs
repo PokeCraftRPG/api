@@ -13,7 +13,7 @@ public class MoveBuilder
   private Guid? _id;
   private PokemonType? _type;
   private MoveCategory? _category;
-  private string? _uniqueName;
+  private string? _key;
   private DateTime? _createdOn;
   private UserId? _userId;
   private bool _displayNameSet;
@@ -57,9 +57,9 @@ public class MoveBuilder
     return this;
   }
 
-  public MoveBuilder WithUniqueName(string uniqueName)
+  public MoveBuilder WithKey(string key)
   {
-    _uniqueName = uniqueName;
+    _key = key;
     return this;
   }
 
@@ -116,8 +116,8 @@ public class MoveBuilder
     MoveId moveId = new(worldId, _id ?? Guid.NewGuid());
     PokemonType type = _type ?? PokemonType.Normal;
     MoveCategory category = _category ?? MoveCategory.Physical;
-    UniqueName uniqueName = new(_uniqueName ?? _faker.Internet.DomainWord());
-    Move move = new(moveId, type, category, uniqueName, _createdOn, _userId);
+    Key key = new(_key ?? _faker.Internet.DomainWord());
+    Move move = new(moveId, type, category, key, _createdOn, _userId);
     if (_displayNameSet || _descriptionSet)
     {
       move.Update(

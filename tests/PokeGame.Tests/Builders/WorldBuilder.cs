@@ -10,7 +10,7 @@ public class WorldBuilder
 
   private Guid? _id;
   private UserId? _ownerId;
-  private string? _uniqueName;
+  private string? _key;
   private DateTime? _createdOn;
 
   public WorldBuilder WithId(Guid id)
@@ -25,9 +25,9 @@ public class WorldBuilder
     return this;
   }
 
-  public WorldBuilder WithUniqueName(string uniqueName)
+  public WorldBuilder WithKey(string key)
   {
-    _uniqueName = uniqueName;
+    _key = key;
     return this;
   }
 
@@ -41,7 +41,7 @@ public class WorldBuilder
   {
     WorldId worldId = new(_id ?? Guid.NewGuid());
     UserId ownerId = _ownerId ?? new UserId(Guid.NewGuid());
-    UniqueName uniqueName = new(_uniqueName ?? _faker.Internet.DomainWord());
-    return new World(worldId, ownerId, uniqueName, _createdOn);
+    Key key = new(_key ?? _faker.Internet.DomainWord());
+    return new World(worldId, ownerId, key, _createdOn);
   }
 }

@@ -10,20 +10,20 @@ public class AbilityTests
 {
   private readonly Faker _faker = new();
 
-  [Fact(DisplayName = "It should construct an ability from its id and unique name.")]
+  [Fact(DisplayName = "It should construct an ability from its id and key.")]
   public void Given_Arguments_When_ctor_Then_Ability()
   {
-    World world = new WorldBuilder().WithUniqueName("kanto").Build();
+    World world = new WorldBuilder().WithKey("kanto").Build();
     AbilityId id = AbilityId.NewId(world.Id);
     DateTime createdOn = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
 
-    Ability ability = new(id, new UniqueName("  overgrow  "), createdOn, userId);
+    Ability ability = new(id, new Key("  overgrow  "), createdOn, userId);
 
     Assert.Equal(id, ability.Id);
     Assert.Equal(world.Id, ability.WorldId);
     Assert.Equal(id.EntityId, ability.EntityId);
-    Assert.Equal("overgrow", ability.UniqueName.Value);
+    Assert.Equal("overgrow", ability.Key.Value);
     Assert.Null(ability.DisplayName);
     Assert.Null(ability.Description);
     Assert.Equal(1, ability.Version);
@@ -37,61 +37,61 @@ public class AbilityTests
     Assert.Equal(world.Id, entity.WorldId);
 
     AbilityCreated created = Assert.IsType<AbilityCreated>(Assert.Single(ability.Changes));
-    Assert.Equal("overgrow", created.UniqueName.Value);
+    Assert.Equal("overgrow", created.Key.Value);
   }
 
   [Fact(DisplayName = "It should generate an identifier and leave the actor empty when none is supplied.")]
   public void Given_Defaults_When_ctor_Then_GeneratedIdAndEmptyActor()
   {
-    Ability ability = new AbilityBuilder().WithUniqueName("defaults").Build();
+    Ability ability = new AbilityBuilder().WithKey("defaults").Build();
 
     Assert.NotEqual(Guid.Empty, ability.EntityId);
-    Assert.Equal("defaults", ability.UniqueName.Value);
+    Assert.Equal("defaults", ability.Key.Value);
     Assert.Equal(ability.WorldId, ability.GetEntityKey().WorldId);
     Assert.Null(ability.CreatedBy);
   }
 
-  [Fact(DisplayName = "It should throw when reading the unique name before initialization.")]
-  public void Given_Uninitialized_When_AccessingUniqueName_Then_InvalidOperationException()
+  [Fact(DisplayName = "It should throw when reading the key before initialization.")]
+  public void Given_Uninitialized_When_AccessingKey_Then_InvalidOperationException()
   {
     Ability ability = new();
 
-    Assert.Throws<InvalidOperationException>(() => ability.UniqueName);
+    Assert.Throws<InvalidOperationException>(() => ability.Key);
   }
 
-  [Fact(DisplayName = "SetUniqueName: it should ignore a value that is unchanged.")]
-  public void Given_SameUniqueName_When_SetUniqueName_Then_Ignored()
+  [Fact(DisplayName = "SetKey: it should ignore a value that is unchanged.")]
+  public void Given_SameKey_When_SetKey_Then_Ignored()
   {
-    Ability ability = new AbilityBuilder().WithUniqueName("overgrow").Build();
+    Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
     ability.ClearChanges();
 
-    ability.SetUniqueName(new UniqueName("  overgrow  "));
+    ability.SetKey(new Key("  overgrow  "));
 
     Assert.False(ability.HasChanges);
-    Assert.Equal("overgrow", ability.UniqueName.Value);
+    Assert.Equal("overgrow", ability.Key.Value);
   }
 
-  [Fact(DisplayName = "SetUniqueName: it should change the unique name and record an event.")]
-  public void Given_NewUniqueName_When_SetUniqueName_Then_Changed()
+  [Fact(DisplayName = "SetKey: it should change the key and record an event.")]
+  public void Given_NewKey_When_SetKey_Then_Changed()
   {
-    Ability ability = new AbilityBuilder().WithUniqueName("overgrow").Build();
+    Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
     ability.ClearChanges();
     DateTime changedOn = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
 
-    ability.SetUniqueName(new UniqueName("chlorophyll"), changedOn, userId);
+    ability.SetKey(new Key("chlorophyll"), changedOn, userId);
 
-    Assert.Equal("chlorophyll", ability.UniqueName.Value);
+    Assert.Equal("chlorophyll", ability.Key.Value);
     Assert.Equal(changedOn, ability.UpdatedOn);
     Assert.Equal(userId, ability.UpdatedBy);
-    AbilityUniqueNameChanged changed = Assert.IsType<AbilityUniqueNameChanged>(Assert.Single(ability.Changes));
-    Assert.Equal("chlorophyll", changed.UniqueName.Value);
+    AbilityKeyChanged changed = Assert.IsType<AbilityKeyChanged>(Assert.Single(ability.Changes));
+    Assert.Equal("chlorophyll", changed.Key.Value);
   }
 
   [Fact(DisplayName = "Update: it should ignore absent optionals and identical values.")]
   public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
   {
-    Ability ability = new AbilityBuilder().WithUniqueName("overgrow").Build();
+    Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
     ability.Update(new Optional<DisplayName>(new DisplayName("Overgrow")), description: null);
     ability.ClearChanges();
 
@@ -105,7 +105,7 @@ public class AbilityTests
   [Fact(DisplayName = "Update: it should ignore an explicit clear when the field is already empty.")]
   public void Given_EmptyFields_When_Clearing_Then_Ignored()
   {
-    Ability ability = new AbilityBuilder().WithUniqueName("overgrow").Build();
+    Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
     ability.ClearChanges();
 
     ability.Update(new Optional<DisplayName>(null), new Optional<Description>(null));
@@ -118,7 +118,7 @@ public class AbilityTests
   [Fact(DisplayName = "Update: it should set, replace and clear the display name and description.")]
   public void Given_NewValues_When_Update_Then_Changed()
   {
-    Ability ability = new AbilityBuilder().WithUniqueName("overgrow").Build();
+    Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
     ability.ClearChanges();
     DateTime updatedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
@@ -151,7 +151,7 @@ public class AbilityTests
   [Fact(DisplayName = "Update: it should record only the fields that actually changed.")]
   public void Given_PartialChange_When_Update_Then_UnchangedFieldOmitted()
   {
-    Ability ability = new AbilityBuilder().WithUniqueName("overgrow").Build();
+    Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
     ability.Update(new Optional<DisplayName>(new DisplayName("Overgrow")), new Optional<Description>(new Description("Grass.")));
     ability.ClearChanges();
 
@@ -167,7 +167,7 @@ public class AbilityTests
   [Fact(DisplayName = "Delete: it should delete the ability and ignore a second deletion.")]
   public void Given_Ability_When_Delete_Then_DeletedOnce()
   {
-    Ability ability = new AbilityBuilder().WithUniqueName("overgrow").Build();
+    Ability ability = new AbilityBuilder().WithKey("overgrow").Build();
     ability.ClearChanges();
     DateTime deletedOn = new(2026, 6, 7, 8, 9, 10, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
@@ -188,9 +188,9 @@ public class AbilityTests
   [Fact(DisplayName = "LoadFromChanges: it should restore an ability from its event history.")]
   public void Given_History_When_LoadFromChanges_Then_StateRestored()
   {
-    Ability original = new AbilityBuilder().WithUniqueName("overgrow").Build();
+    Ability original = new AbilityBuilder().WithKey("overgrow").Build();
     original.Update(new Optional<DisplayName>(new DisplayName("Overgrow")), new Optional<Description>(new Description("Grass.")));
-    original.SetUniqueName(new UniqueName("chlorophyll"));
+    original.SetKey(new Key("chlorophyll"));
     original.Delete();
 
     Ability restored = new();
@@ -198,7 +198,7 @@ public class AbilityTests
 
     Assert.Equal(original.Id, restored.Id);
     Assert.Equal(original.WorldId, restored.WorldId);
-    Assert.Equal("chlorophyll", restored.UniqueName.Value);
+    Assert.Equal("chlorophyll", restored.Key.Value);
     Assert.Equal("Overgrow", restored.DisplayName?.Value);
     Assert.Equal("Grass.", restored.Description?.Value);
     Assert.True(restored.IsDeleted);
@@ -211,8 +211,8 @@ public class AbilityTests
   {
     WorldId worldId = WorldId.NewId();
     Guid id = _faker.Random.Guid();
-    Ability left = new AbilityBuilder().WithWorldId(worldId).WithId(id).WithUniqueName("left").Build();
-    Ability right = new AbilityBuilder().WithWorldId(worldId).WithId(id).WithUniqueName("right").Build();
+    Ability left = new AbilityBuilder().WithWorldId(worldId).WithId(id).WithKey("left").Build();
+    Ability right = new AbilityBuilder().WithWorldId(worldId).WithId(id).WithKey("right").Build();
     left.Update(new Optional<DisplayName>(new DisplayName("Left Ability")));
 
     Assert.True(left.Equals(right));

@@ -11,7 +11,7 @@ public class AbilityBuilder
 
   private WorldId? _worldId;
   private Guid? _id;
-  private string? _uniqueName;
+  private string? _key;
   private DateTime? _createdOn;
   private UserId? _userId;
   private bool _displayNameSet;
@@ -37,9 +37,9 @@ public class AbilityBuilder
     return this;
   }
 
-  public AbilityBuilder WithUniqueName(string uniqueName)
+  public AbilityBuilder WithKey(string key)
   {
-    _uniqueName = uniqueName;
+    _key = key;
     return this;
   }
 
@@ -73,8 +73,8 @@ public class AbilityBuilder
   {
     WorldId worldId = _worldId ?? WorldId.NewId();
     AbilityId abilityId = new(worldId, _id ?? Guid.NewGuid());
-    UniqueName uniqueName = new(_uniqueName ?? _faker.Internet.DomainWord());
-    Ability ability = new(abilityId, uniqueName, _createdOn, _userId);
+    Key key = new(_key ?? _faker.Internet.DomainWord());
+    Ability ability = new(abilityId, key, _createdOn, _userId);
     if (_displayNameSet || _descriptionSet)
     {
       ability.Update(

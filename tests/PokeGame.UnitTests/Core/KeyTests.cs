@@ -3,23 +3,23 @@ using FluentValidation;
 namespace PokeGame.Core;
 
 [Trait(Traits.Category, Categories.Unit)]
-public class UniqueNameTests
+public class KeyTests
 {
   [Fact(DisplayName = "It should trim the value and expose it.")]
   public void Given_PaddedValue_When_ctor_Then_Trimmed()
   {
-    UniqueName uniqueName = new("  kanto-region  ");
+    Key key = new("  kanto-region  ");
 
-    Assert.Equal("kanto-region", uniqueName.Value);
-    Assert.Equal("kanto-region", uniqueName.ToString());
+    Assert.Equal("kanto-region", key.Value);
+    Assert.Equal("kanto-region", key.ToString());
   }
 
   [Fact(DisplayName = "It should compare the original casing.")]
   public void Given_DifferentCasing_When_Equals_Then_NotEqual()
   {
-    UniqueName left = new("Kanto");
-    UniqueName right = new("kanto");
-    UniqueName same = new("  Kanto  ");
+    Key left = new("Kanto");
+    Key right = new("kanto");
+    Key same = new("  Kanto  ");
 
     Assert.Equal(left, same);
     Assert.Equal(left.GetHashCode(), same.GetHashCode());
@@ -31,11 +31,11 @@ public class UniqueNameTests
   [Fact(DisplayName = "It should accept a slug that uses every allowed character, up to the maximum length.")]
   public void Given_AllowedCharacters_When_ctor_Then_Created()
   {
-    string value = new string('a', UniqueName.MaximumLength);
+    string value = new string('a', Key.MaximumLength);
 
-    UniqueName uniqueName = new(value);
+    Key key = new(value);
 
-    Assert.Equal(value, uniqueName.Value);
+    Assert.Equal(value, key.Value);
   }
 
   [Theory(DisplayName = "It should reject a value that is not a slug.")]
@@ -47,7 +47,7 @@ public class UniqueNameTests
   [InlineData("kanto!")]
   public void Given_InvalidSlug_When_ctor_Then_ValidationException(string value)
   {
-    ValidationException exception = Assert.Throws<ValidationException>(() => new UniqueName(value));
+    ValidationException exception = Assert.Throws<ValidationException>(() => new Key(value));
 
     Assert.Contains(exception.Errors, error => error.ErrorCode == "SlugValidator");
   }
@@ -57,7 +57,7 @@ public class UniqueNameTests
   [InlineData("   ")]
   public void Given_Empty_When_ctor_Then_ValidationException(string value)
   {
-    ValidationException exception = Assert.Throws<ValidationException>(() => new UniqueName(value));
+    ValidationException exception = Assert.Throws<ValidationException>(() => new Key(value));
 
     Assert.Contains(exception.Errors, error => error.ErrorCode == "NotEmptyValidator");
   }
@@ -65,9 +65,9 @@ public class UniqueNameTests
   [Fact(DisplayName = "It should reject a value longer than the maximum.")]
   public void Given_TooLong_When_ctor_Then_ValidationException()
   {
-    string value = new('a', UniqueName.MaximumLength + 1);
+    string value = new('a', Key.MaximumLength + 1);
 
-    ValidationException exception = Assert.Throws<ValidationException>(() => new UniqueName(value));
+    ValidationException exception = Assert.Throws<ValidationException>(() => new Key(value));
 
     Assert.Contains(exception.Errors, error => error.ErrorCode == "MaximumLengthValidator");
   }
@@ -78,15 +78,15 @@ public class UniqueNameTests
   [InlineData("   ")]
   public void Given_Empty_When_TryCreate_Then_Null(string? value)
   {
-    Assert.Null(UniqueName.TryCreate(value));
+    Assert.Null(Key.TryCreate(value));
   }
 
-  [Fact(DisplayName = "TryCreate: it should create a unique name from a valid slug.")]
+  [Fact(DisplayName = "TryCreate: it should create a key from a valid slug.")]
   public void Given_ValidSlug_When_TryCreate_Then_Created()
   {
-    UniqueName? uniqueName = UniqueName.TryCreate("  johto  ");
+    Key? key = Key.TryCreate("  johto  ");
 
-    Assert.NotNull(uniqueName);
-    Assert.Equal("johto", uniqueName.Value);
+    Assert.NotNull(key);
+    Assert.Equal("johto", key.Value);
   }
 }

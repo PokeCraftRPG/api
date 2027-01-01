@@ -14,8 +14,8 @@ public sealed class Move : AggregateRoot, IEntityProvider
   public PokemonType Type { get; private set; }
   public MoveCategory Category { get; private set; }
 
-  private UniqueName? _uniqueName = null;
-  public UniqueName UniqueName => _uniqueName ?? throw new InvalidOperationException("The move has not been initialized.");
+  private Key? _key = null;
+  public Key Key => _key ?? throw new InvalidOperationException("The move has not been initialized.");
   public DisplayName? DisplayName { get; private set; }
   public Description? Description { get; private set; }
 
@@ -27,7 +27,7 @@ public sealed class Move : AggregateRoot, IEntityProvider
   {
   }
 
-  public Move(MoveId moveId, PokemonType type, MoveCategory category, UniqueName uniqueName, DateTime? createdOn = null, UserId? userId = null)
+  public Move(MoveId moveId, PokemonType type, MoveCategory category, Key key, DateTime? createdOn = null, UserId? userId = null)
     : base(moveId.StreamId)
   {
     if (!Enum.IsDefined(type))
@@ -39,14 +39,14 @@ public sealed class Move : AggregateRoot, IEntityProvider
       throw new ArgumentOutOfRangeException(nameof(category));
     }
 
-    Raise(new MoveCreated(type, category, uniqueName), createdOn, userId);
+    Raise(new MoveCreated(type, category, key), createdOn, userId);
   }
   private void Handle(MoveCreated @event)
   {
     Type = @event.Type;
     Category = @event.Category;
 
-    _uniqueName = @event.UniqueName;
+    _key = @event.Key;
   }
 
   public void Delete(DateTime? deletedOn = null, UserId? userId = null)
@@ -58,6 +58,18 @@ public sealed class Move : AggregateRoot, IEntityProvider
   }
 
   public EntityKey GetEntityKey() => new(EntityType, EntityId, WorldId);
+
+  public void SetKey(Key key, DateTime? changedOn = null, UserId? userId = null)
+  {
+    if (!Equals(Key, key))
+    {
+      Raise(new MoveKeyChanged(key), changedOn, userId);
+    }
+  }
+  private void Handle(MoveKeyChanged @event)
+  {
+    _key = @event.Key;
+  }
 
   public void SetMechanics(Accuracy? accuracy, Power? power, PowerPoints? powerPoints, DateTime? changedOn = null, UserId? userId = null)
   {
@@ -76,18 +88,6 @@ public sealed class Move : AggregateRoot, IEntityProvider
     Accuracy = @event.Accuracy;
     Power = @event.Power;
     PowerPoints = @event.PowerPoints;
-  }
-
-  public void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, UserId? userId = null)
-  {
-    if (!Equals(UniqueName, uniqueName))
-    {
-      Raise(new MoveUniqueNameChanged(uniqueName), changedOn, userId);
-    }
-  }
-  private void Handle(MoveUniqueNameChanged @event)
-  {
-    _uniqueName = @event.UniqueName;
   }
 
   public void Update(Optional<DisplayName>? displayName = null, Optional<Description>? description = null, DateTime? updatedOn = null, UserId? userId = null)
@@ -113,5 +113,5 @@ public sealed class Move : AggregateRoot, IEntityProvider
     }
   }
 
-  public override string ToString() => $"{DisplayName?.Value ?? UniqueName.Value} | {base.ToString()}";
+  public override string ToString() => $"{DisplayName?.Value ?? Key.Value} | {base.ToString()}";
 }
