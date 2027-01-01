@@ -118,14 +118,18 @@ public class MoveBuilder
     MoveCategory category = _category ?? MoveCategory.Physical;
     UniqueName uniqueName = new(_uniqueName ?? _faker.Internet.DomainWord());
     Move move = new(moveId, type, category, uniqueName, _createdOn, _userId);
-    if (_displayNameSet || _descriptionSet || _accuracySet || _powerSet || _powerPointsSet)
+    if (_displayNameSet || _descriptionSet)
     {
       move.Update(
         _displayNameSet ? new Optional<DisplayName>(DisplayName.TryCreate(_displayName)) : null,
-        _descriptionSet ? new Optional<Description>(Description.TryCreate(_description)) : null,
-        _accuracySet ? new Optional<Accuracy>(_accuracy is null ? null : new Accuracy(_accuracy.Value)) : null,
-        _powerSet ? new Optional<Power>(_power is null ? null : new Power(_power.Value)) : null,
-        _powerPointsSet ? new Optional<PowerPoints>(_powerPoints is null ? null : new PowerPoints(_powerPoints.Value)) : null);
+        _descriptionSet ? new Optional<Description>(Description.TryCreate(_description)) : null);
+    }
+    if (_accuracySet || _powerSet || _powerPointsSet)
+    {
+      move.SetMechanics(
+        _accuracySet ? (_accuracy is null ? null : new Accuracy(_accuracy.Value)) : null,
+        _powerSet ? (_power is null ? null : new Power(_power.Value)) : null,
+        _powerPointsSet ? (_powerPoints is null ? null : new PowerPoints(_powerPoints.Value)) : null);
     }
 
     return move;

@@ -59,6 +59,25 @@ public sealed class Move : AggregateRoot, IEntityProvider
 
   public EntityKey GetEntityKey() => new(EntityType, EntityId, WorldId);
 
+  public void SetMechanics(Accuracy? accuracy, Power? power, PowerPoints? powerPoints, DateTime? changedOn = null, UserId? userId = null)
+  {
+    if (Category == MoveCategory.Status && power is not null)
+    {
+      throw new StatusMoveCannotHavePowerException(this, power);
+    }
+
+    if (!Equals(Accuracy, accuracy) || !Equals(Power, power) || !Equals(PowerPoints, powerPoints))
+    {
+      Raise(new MoveMechanicsChanged(accuracy, power, powerPoints), changedOn, userId);
+    }
+  }
+  private void Handle(MoveMechanicsChanged @event)
+  {
+    Accuracy = @event.Accuracy;
+    Power = @event.Power;
+    PowerPoints = @event.PowerPoints;
+  }
+
   public void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, UserId? userId = null)
   {
     if (!Equals(UniqueName, uniqueName))
@@ -71,21 +90,11 @@ public sealed class Move : AggregateRoot, IEntityProvider
     _uniqueName = @event.UniqueName;
   }
 
-  public void Update(
-    Optional<DisplayName>? displayName = null,
-    Optional<Description>? description = null,
-    Optional<Accuracy>? accuracy = null,
-    Optional<Power>? power = null,
-    Optional<PowerPoints>? powerPoints = null,
-    DateTime? updatedOn = null,
-    UserId? userId = null)
+  public void Update(Optional<DisplayName>? displayName = null, Optional<Description>? description = null, DateTime? updatedOn = null, UserId? userId = null)
   {
     MoveUpdated @event = new(
       displayName is null || Equals(displayName.Value, DisplayName) ? null : displayName,
-      description is null || Equals(description.Value, Description) ? null : description,
-      accuracy is null || Equals(accuracy.Value, Accuracy) ? null : accuracy,
-      power is null || Equals(power.Value, Power) ? null : power,
-      powerPoints is null || Equals(powerPoints.Value, PowerPoints) ? null : powerPoints);
+      description is null || Equals(description.Value, Description) ? null : description);
 
     if (@event.HasChanges)
     {
@@ -101,19 +110,6 @@ public sealed class Move : AggregateRoot, IEntityProvider
     if (@event.Description is not null)
     {
       Description = @event.Description.Value;
-    }
-
-    if (@event.Accuracy is not null)
-    {
-      Accuracy = @event.Accuracy.Value;
-    }
-    if (@event.Power is not null)
-    {
-      Power = @event.Power.Value;
-    }
-    if (@event.PowerPoints is not null)
-    {
-      PowerPoints = @event.PowerPoints.Value;
     }
   }
 

@@ -165,30 +165,157 @@ public class MoveTests
     Assert.Throws<InvalidOperationException>(() => move.SetUniqueName(new UniqueName("tackle")));
   }
 
-  [Fact(DisplayName = "Update: it should ignore absent optionals and identical values.")]
-  public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
+  [Fact(DisplayName = "SetMechanics: it should ignore values that are unchanged, including already empty mechanics.")]
+  public void Given_SameMechanics_When_SetMechanics_Then_Ignored()
   {
     Move move = new MoveBuilder().WithUniqueName("tackle").Build();
-    move.Update(
-      displayName: new Optional<DisplayName>(new DisplayName("Tackle")),
-      accuracy: new Optional<Accuracy>(new Accuracy(100)),
-      power: new Optional<Power>(new Power(40)),
-      powerPoints: new Optional<PowerPoints>(new PowerPoints(35)));
     move.ClearChanges();
 
-    move.Update();
-    move.Update(
-      displayName: new Optional<DisplayName>(new DisplayName("Tackle")),
-      accuracy: new Optional<Accuracy>(new Accuracy(100)),
-      power: new Optional<Power>(new Power(40)),
-      powerPoints: new Optional<PowerPoints>(new PowerPoints(35)));
+    move.SetMechanics(null, null, null);
+    Assert.False(move.HasChanges);
+    Assert.Null(move.Accuracy);
+    Assert.Null(move.Power);
+    Assert.Null(move.PowerPoints);
+
+    move.SetMechanics(new Accuracy(100), new Power(40), new PowerPoints(35));
+    move.ClearChanges();
+    move.SetMechanics(new Accuracy(100), new Power(40), new PowerPoints(35));
 
     Assert.False(move.HasChanges);
-    Assert.Equal("Tackle", move.DisplayName?.Value);
     Assert.Equal((byte)100, move.Accuracy?.Value);
     Assert.Equal((byte)40, move.Power?.Value);
     Assert.Equal((byte)35, move.PowerPoints?.Value);
     Assert.Equal(2, move.Version);
+  }
+
+  [Fact(DisplayName = "SetMechanics: it should set, replace and clear accuracy, power and power points.")]
+  public void Given_CombatStats_When_SetMechanics_Then_Changed()
+  {
+    Move move = new MoveBuilder().WithUniqueName("tackle").Build();
+    move.ClearChanges();
+    DateTime changedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
+    UserId userId = new(Guid.NewGuid());
+
+    move.SetMechanics(
+      new Accuracy(Accuracy.MinimumValue),
+      new Power(Power.MinimumValue),
+      new PowerPoints(PowerPoints.MinimumValue),
+      changedOn,
+      userId);
+
+    Assert.Equal(Accuracy.MinimumValue, move.Accuracy?.Value);
+    Assert.Equal(Power.MinimumValue, move.Power?.Value);
+    Assert.Equal(PowerPoints.MinimumValue, move.PowerPoints?.Value);
+    Assert.Equal(changedOn, move.UpdatedOn);
+    Assert.Equal(userId, move.UpdatedBy);
+    MoveMechanicsChanged changed = Assert.IsType<MoveMechanicsChanged>(Assert.Single(move.Changes));
+    Assert.Equal(Accuracy.MinimumValue, changed.Accuracy?.Value);
+    Assert.Equal(Power.MinimumValue, changed.Power?.Value);
+    Assert.Equal(PowerPoints.MinimumValue, changed.PowerPoints?.Value);
+
+    move.ClearChanges();
+    move.SetMechanics(
+      new Accuracy(Accuracy.MaximumValue),
+      new Power(Power.MaximumValue),
+      new PowerPoints(PowerPoints.MaximumValue));
+
+    Assert.Equal(Accuracy.MaximumValue, move.Accuracy?.Value);
+    Assert.Equal(Power.MaximumValue, move.Power?.Value);
+    Assert.Equal(PowerPoints.MaximumValue, move.PowerPoints?.Value);
+
+    move.ClearChanges();
+    move.SetMechanics(null, null, null);
+
+    Assert.Null(move.Accuracy);
+    Assert.Null(move.Power);
+    Assert.Null(move.PowerPoints);
+    MoveMechanicsChanged cleared = Assert.IsType<MoveMechanicsChanged>(Assert.Single(move.Changes));
+    Assert.Null(cleared.Accuracy);
+    Assert.Null(cleared.Power);
+    Assert.Null(cleared.PowerPoints);
+  }
+
+  [Fact(DisplayName = "SetMechanics: it should record a full snapshot when only one field changes.")]
+  public void Given_PartialMechanicsChange_When_SetMechanics_Then_SnapshotRecorded()
+  {
+    Move move = new MoveBuilder()
+      .WithUniqueName("tackle")
+      .WithAccuracy(100)
+      .WithPower(40)
+      .WithPowerPoints(35)
+      .Build();
+    move.ClearChanges();
+
+    move.SetMechanics(new Accuracy(100), new Power(50), new PowerPoints(35));
+
+    MoveMechanicsChanged changed = Assert.IsType<MoveMechanicsChanged>(Assert.Single(move.Changes));
+    Assert.Equal((byte)100, changed.Accuracy?.Value);
+    Assert.Equal((byte)50, changed.Power?.Value);
+    Assert.Equal((byte)35, changed.PowerPoints?.Value);
+    Assert.Equal((byte)100, move.Accuracy?.Value);
+    Assert.Equal((byte)50, move.Power?.Value);
+    Assert.Equal((byte)35, move.PowerPoints?.Value);
+  }
+
+  [Theory(DisplayName = "SetMechanics: it should accept power on a damaging move.")]
+  [InlineData(MoveCategory.Physical)]
+  [InlineData(MoveCategory.Special)]
+  public void Given_DamagingCategory_When_SetMechanicsWithPower_Then_PowerStored(MoveCategory category)
+  {
+    Move move = new MoveBuilder().WithCategory(category).WithUniqueName("ember").Build();
+    move.ClearChanges();
+
+    move.SetMechanics(new Accuracy(100), new Power(40), new PowerPoints(25));
+
+    Assert.Equal((byte)40, move.Power?.Value);
+    Assert.IsType<MoveMechanicsChanged>(Assert.Single(move.Changes));
+  }
+
+  [Fact(DisplayName = "SetMechanics: it should accept accuracy and power points on a status move without power.")]
+  public void Given_StatusMove_When_SetMechanicsWithoutPower_Then_Changed()
+  {
+    Move move = new MoveBuilder().WithCategory(MoveCategory.Status).WithUniqueName("growl").Build();
+    move.ClearChanges();
+
+    move.SetMechanics(new Accuracy(100), power: null, new PowerPoints(40));
+
+    Assert.Equal((byte)100, move.Accuracy?.Value);
+    Assert.Null(move.Power);
+    Assert.Equal((byte)40, move.PowerPoints?.Value);
+    MoveMechanicsChanged changed = Assert.IsType<MoveMechanicsChanged>(Assert.Single(move.Changes));
+    Assert.Null(changed.Power);
+  }
+
+  [Fact(DisplayName = "SetMechanics: it should throw when a status move is given power.")]
+  public void Given_StatusMove_When_SetMechanicsWithPower_Then_StatusMoveCannotHavePowerException()
+  {
+    Move move = new MoveBuilder().WithCategory(MoveCategory.Status).WithUniqueName("growl").Build();
+    move.ClearChanges();
+    Power power = new(40);
+
+    StatusMoveCannotHavePowerException exception = Assert.Throws<StatusMoveCannotHavePowerException>(
+      () => move.SetMechanics(new Accuracy(100), power, new PowerPoints(40)));
+
+    Assert.Equal("A status move cannot have power.", exception.Message);
+    Assert.Null(move.Accuracy);
+    Assert.Null(move.Power);
+    Assert.Null(move.PowerPoints);
+    Assert.False(move.HasChanges);
+    Assert.Equal(1, move.Version);
+  }
+
+  [Fact(DisplayName = "Update: it should ignore absent optionals and identical values.")]
+  public void Given_NoMeaningfulChanges_When_Update_Then_Ignored()
+  {
+    Move move = new MoveBuilder().WithUniqueName("tackle").Build();
+    move.Update(new Optional<DisplayName>(new DisplayName("Tackle")), description: null);
+    move.ClearChanges();
+
+    move.Update(displayName: null, description: null);
+    move.Update(new Optional<DisplayName>(new DisplayName("Tackle")), description: null);
+
+    Assert.False(move.HasChanges);
+    Assert.Equal("Tackle", move.DisplayName?.Value);
   }
 
   [Fact(DisplayName = "Update: it should ignore an explicit clear when the field is already empty.")]
@@ -197,19 +324,11 @@ public class MoveTests
     Move move = new MoveBuilder().WithUniqueName("tackle").Build();
     move.ClearChanges();
 
-    move.Update(
-      new Optional<DisplayName>(null),
-      new Optional<Description>(null),
-      new Optional<Accuracy>(null),
-      new Optional<Power>(null),
-      new Optional<PowerPoints>(null));
+    move.Update(new Optional<DisplayName>(null), new Optional<Description>(null));
 
     Assert.False(move.HasChanges);
     Assert.Null(move.DisplayName);
     Assert.Null(move.Description);
-    Assert.Null(move.Accuracy);
-    Assert.Null(move.Power);
-    Assert.Null(move.PowerPoints);
   }
 
   [Fact(DisplayName = "Update: it should set, replace and clear the display name and description.")]
@@ -221,10 +340,10 @@ public class MoveTests
     UserId userId = new(Guid.NewGuid());
 
     move.Update(
-      displayName: new Optional<DisplayName>(new DisplayName("Tackle")),
-      description: new Optional<Description>(new Description("A physical attack.")),
-      updatedOn: updatedOn,
-      userId: userId);
+      new Optional<DisplayName>(new DisplayName("Tackle")),
+      new Optional<Description>(new Description("A physical attack.")),
+      updatedOn,
+      userId);
 
     Assert.Equal("Tackle", move.DisplayName?.Value);
     Assert.Equal("A physical attack.", move.Description?.Value);
@@ -245,87 +364,20 @@ public class MoveTests
     Assert.Null(cleared.Description?.Value);
   }
 
-  [Fact(DisplayName = "Update: it should set, replace and clear accuracy, power and power points.")]
-  public void Given_CombatStats_When_Update_Then_Changed()
-  {
-    Move move = new MoveBuilder().WithUniqueName("tackle").Build();
-    move.ClearChanges();
-    DateTime updatedOn = new(2026, 5, 6, 7, 8, 9, DateTimeKind.Utc);
-    UserId userId = new(Guid.NewGuid());
-
-    move.Update(
-      accuracy: new Optional<Accuracy>(new Accuracy(Accuracy.MinimumValue)),
-      power: new Optional<Power>(new Power(Power.MinimumValue)),
-      powerPoints: new Optional<PowerPoints>(new PowerPoints(PowerPoints.MinimumValue)),
-      updatedOn: updatedOn,
-      userId: userId);
-
-    Assert.Equal(Accuracy.MinimumValue, move.Accuracy?.Value);
-    Assert.Equal(Power.MinimumValue, move.Power?.Value);
-    Assert.Equal(PowerPoints.MinimumValue, move.PowerPoints?.Value);
-    Assert.Equal(updatedOn, move.UpdatedOn);
-    Assert.Equal(userId, move.UpdatedBy);
-    MoveUpdated updated = Assert.IsType<MoveUpdated>(Assert.Single(move.Changes));
-    Assert.True(updated.HasChanges);
-    Assert.Equal(Accuracy.MinimumValue, updated.Accuracy?.Value?.Value);
-    Assert.Equal(Power.MinimumValue, updated.Power?.Value?.Value);
-    Assert.Equal(PowerPoints.MinimumValue, updated.PowerPoints?.Value?.Value);
-
-    move.ClearChanges();
-    move.Update(
-      accuracy: new Optional<Accuracy>(new Accuracy(Accuracy.MaximumValue)),
-      power: new Optional<Power>(new Power(Power.MaximumValue)),
-      powerPoints: new Optional<PowerPoints>(new PowerPoints(PowerPoints.MaximumValue)));
-
-    Assert.Equal(Accuracy.MaximumValue, move.Accuracy?.Value);
-    Assert.Equal(Power.MaximumValue, move.Power?.Value);
-    Assert.Equal(PowerPoints.MaximumValue, move.PowerPoints?.Value);
-
-    move.ClearChanges();
-    move.Update(
-      accuracy: new Optional<Accuracy>(null),
-      power: new Optional<Power>(null),
-      powerPoints: new Optional<PowerPoints>(null));
-
-    Assert.Null(move.Accuracy);
-    Assert.Null(move.Power);
-    Assert.Null(move.PowerPoints);
-    MoveUpdated cleared = Assert.IsType<MoveUpdated>(Assert.Single(move.Changes));
-    Assert.Null(cleared.Accuracy?.Value);
-    Assert.Null(cleared.Power?.Value);
-    Assert.Null(cleared.PowerPoints?.Value);
-  }
-
   [Fact(DisplayName = "Update: it should record only the fields that actually changed.")]
   public void Given_PartialChange_When_Update_Then_UnchangedFieldOmitted()
   {
     Move move = new MoveBuilder().WithUniqueName("tackle").Build();
-    move.Update(
-      displayName: new Optional<DisplayName>(new DisplayName("Tackle")),
-      description: new Optional<Description>(new Description("Normal.")),
-      accuracy: new Optional<Accuracy>(new Accuracy(100)),
-      power: new Optional<Power>(new Power(40)),
-      powerPoints: new Optional<PowerPoints>(new PowerPoints(35)));
+    move.Update(new Optional<DisplayName>(new DisplayName("Tackle")), new Optional<Description>(new Description("Normal.")));
     move.ClearChanges();
 
-    move.Update(
-      displayName: new Optional<DisplayName>(new DisplayName("Tackle")),
-      description: new Optional<Description>(new Description("Updated normal.")),
-      accuracy: new Optional<Accuracy>(new Accuracy(100)),
-      power: new Optional<Power>(new Power(50)),
-      powerPoints: new Optional<PowerPoints>(new PowerPoints(35)));
+    move.Update(new Optional<DisplayName>(new DisplayName("Tackle")), new Optional<Description>(new Description("Updated normal.")));
 
     MoveUpdated updated = Assert.IsType<MoveUpdated>(Assert.Single(move.Changes));
     Assert.Null(updated.DisplayName);
     Assert.Equal("Updated normal.", updated.Description?.Value?.Value);
-    Assert.Null(updated.Accuracy);
-    Assert.Equal((byte)50, updated.Power?.Value?.Value);
-    Assert.Null(updated.PowerPoints);
     Assert.Equal("Tackle", move.DisplayName?.Value);
     Assert.Equal("Updated normal.", move.Description?.Value);
-    Assert.Equal((byte)100, move.Accuracy?.Value);
-    Assert.Equal((byte)50, move.Power?.Value);
-    Assert.Equal((byte)35, move.PowerPoints?.Value);
   }
 
   [Fact(DisplayName = "Delete: it should delete the move and ignore a second deletion.")]
@@ -357,14 +409,10 @@ public class MoveTests
       .WithCategory(MoveCategory.Special)
       .WithUniqueName("ember")
       .Build();
-    original.Update(
-      displayName: new Optional<DisplayName>(new DisplayName("Ember")),
-      description: new Optional<Description>(new Description("A small flame.")),
-      accuracy: new Optional<Accuracy>(new Accuracy(100)),
-      power: new Optional<Power>(new Power(40)),
-      powerPoints: new Optional<PowerPoints>(new PowerPoints(25)));
+    original.Update(new Optional<DisplayName>(new DisplayName("Ember")), new Optional<Description>(new Description("A small flame.")));
+    original.SetMechanics(new Accuracy(100), new Power(40), new PowerPoints(25));
     original.SetUniqueName(new UniqueName("flamethrower"));
-    original.Update(power: new Optional<Power>(new Power(90)));
+    original.SetMechanics(new Accuracy(100), new Power(90), new PowerPoints(15));
     original.Delete();
 
     Move restored = new();
@@ -379,7 +427,7 @@ public class MoveTests
     Assert.Equal("A small flame.", restored.Description?.Value);
     Assert.Equal((byte)100, restored.Accuracy?.Value);
     Assert.Equal((byte)90, restored.Power?.Value);
-    Assert.Equal((byte)25, restored.PowerPoints?.Value);
+    Assert.Equal((byte)15, restored.PowerPoints?.Value);
     Assert.True(restored.IsDeleted);
     Assert.Equal(original.Version, restored.Version);
     Assert.False(restored.HasChanges);
@@ -392,7 +440,7 @@ public class MoveTests
     Guid id = _faker.Random.Guid();
     Move left = new MoveBuilder().WithWorldId(worldId).WithId(id).WithUniqueName("left").Build();
     Move right = new MoveBuilder().WithWorldId(worldId).WithId(id).WithUniqueName("right").Build();
-    left.Update(displayName: new Optional<DisplayName>(new DisplayName("Left Move")));
+    left.Update(new Optional<DisplayName>(new DisplayName("Left Move")));
 
     Assert.True(left.Equals(right));
     Assert.Equal(left.GetHashCode(), right.GetHashCode());
