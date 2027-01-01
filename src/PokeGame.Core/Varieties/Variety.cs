@@ -1,4 +1,5 @@
-﻿using PokeGame.Core.Varieties.Events;
+﻿using PokeGame.Core.Species;
+using PokeGame.Core.Varieties.Events;
 using PokeGame.Core.Worlds;
 
 namespace PokeGame.Core.Varieties;
@@ -11,22 +12,41 @@ public sealed class Variety : AggregateRoot, IEntityProvider
   public WorldId WorldId => Id.WorldId;
   public Guid EntityId => Id.EntityId;
 
-  private Key? _key = null;
+  private SpeciesId? _speciesId;
+  public SpeciesId SpeciesId => _speciesId ?? throw new InvalidOperationException("The variety has not been initialized.");
+  public bool IsDefault { get; private set; }
+
+  private Key? _key;
   public Key Key => _key ?? throw new InvalidOperationException("The variety has not been initialized.");
   public Name? Name { get; private set; }
   public Description? Description { get; private set; }
+
+  public bool CanChangeForm { get; private set; }
+  public GenderRatio? GenderRatio { get; private set; }
+  public Genus? Genus { get; private set; }
+
+  // TODO(fpion): Moves
 
   public Variety() : base()
   {
   }
 
-  public Variety(VarietyId varietyId, Key key, DateTime? createdOn = null, UserId? userId = null)
+  public Variety(VarietyId varietyId, PokemonSpecies species, Key key, DateTime? createdOn = null, UserId? userId = null)
+    : this(varietyId, species.Id, key, createdOn, userId)
+  {
+  }
+
+  public Variety(VarietyId varietyId, SpeciesId speciesId, Key key, DateTime? createdOn = null, UserId? userId = null)
     : base(varietyId.StreamId)
   {
-    Raise(new VarietyCreated(key), createdOn, userId);
+    WorldMismatchException.ThrowIfMismatch(this, speciesId);
+
+    Raise(new VarietyCreated(speciesId, key), createdOn, userId);
   }
   private void Handle(VarietyCreated @event)
   {
+    _speciesId = @event.SpeciesId;
+
     _key = @event.Key;
   }
 
@@ -64,6 +84,18 @@ public sealed class Variety : AggregateRoot, IEntityProvider
     Name = @event.Name;
   }
 
+  public void SetDefault(bool isDefault = true, DateTime? changedOn = null, UserId? userId = null)
+  {
+    if (IsDefault != isDefault)
+    {
+      Raise(new VarietyDefaultChanged(isDefault), changedOn, userId);
+    }
+  }
+  private void Handle(VarietyDefaultChanged @event)
+  {
+    IsDefault = @event.IsDefault;
+  }
+
   public void SetKey(Key key, DateTime? changedOn = null, UserId? userId = null)
   {
     if (!Equals(Key, key))
@@ -74,6 +106,20 @@ public sealed class Variety : AggregateRoot, IEntityProvider
   private void Handle(VarietyKeyChanged @event)
   {
     _key = @event.Key;
+  }
+
+  public void SetTraits(bool canChangeForm, GenderRatio? genderRatio, Genus? genus, DateTime? changedOn = null, UserId? userId = null)
+  {
+    if (CanChangeForm != canChangeForm || !Equals(GenderRatio, genderRatio) || !Equals(Genus, genus))
+    {
+      Raise(new VarietyTraitsChanged(canChangeForm, genderRatio, genus), changedOn, userId);
+    }
+  }
+  private void Handle(VarietyTraitsChanged @event)
+  {
+    CanChangeForm = @event.CanChangeForm;
+    GenderRatio = @event.GenderRatio;
+    Genus = @event.Genus;
   }
 
   public override string ToString() => $"{Name?.Value ?? Key.Value} | {base.ToString()}";

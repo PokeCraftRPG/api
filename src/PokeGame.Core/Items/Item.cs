@@ -13,7 +13,7 @@ public sealed class Item : AggregateRoot, IEntityProvider
 
   public ItemCategory Category { get; private set; }
 
-  private Key? _key = null;
+  private Key? _key;
   public Key Key => _key ?? throw new InvalidOperationException("The item has not been initialized.");
   public Name? Name { get; private set; }
   public Description? Description { get; private set; }

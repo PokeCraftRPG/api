@@ -76,9 +76,11 @@ public class VarietyIdTests
   {
     string value = new EntityKey(Variety.EntityType, Guid.NewGuid()).ToString();
 
-    InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => new VarietyId(value));
+    InvalidOperationException fromString = Assert.Throws<InvalidOperationException>(() => new VarietyId(value));
+    InvalidOperationException fromStreamId = Assert.Throws<InvalidOperationException>(() => new VarietyId(new StreamId(value)));
 
-    Assert.Contains("world", exception.Message, StringComparison.OrdinalIgnoreCase);
+    Assert.Contains("world", fromString.Message, StringComparison.OrdinalIgnoreCase);
+    Assert.Contains("world", fromStreamId.Message, StringComparison.OrdinalIgnoreCase);
   }
 
   [Fact(DisplayName = "ctor: it should throw when the stream identifier is not a variety entity key.")]

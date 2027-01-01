@@ -1,3 +1,5 @@
-﻿namespace PokeGame.Core.Varieties.Events;
+﻿using PokeGame.Core.Species;
 
-public sealed record VarietyCreated(Key Key) : DomainEvent;
+namespace PokeGame.Core.Varieties.Events;
+
+public sealed record VarietyCreated(SpeciesId SpeciesId, Key Key) : DomainEvent;

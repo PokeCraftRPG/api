@@ -9,10 +9,10 @@ public sealed class World : AggregateRoot, IEntityProvider
   public new WorldId Id => new(base.Id);
   public Guid EntityId => Id.ToGuid();
 
-  private UserId? _ownerId = null;
+  private UserId? _ownerId;
   public UserId OwnerId => _ownerId ?? throw new InvalidOperationException("The world has not been initialized.");
 
-  private Key? _key = null;
+  private Key? _key;
   public Key Key => _key ?? throw new InvalidOperationException("The world has not been initialized.");
   public Name? Name { get; private set; }
   public Description? Description { get; private set; }
