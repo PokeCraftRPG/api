@@ -1,3 +1,3 @@
 ﻿namespace PokeGame.Core.Abilities.Events;
 
-public sealed record AbilityCreated(UniqueName UniqueName) : DomainEvent;
+public sealed record AbilityCreated(Key Key) : DomainEvent;

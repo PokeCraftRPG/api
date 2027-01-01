@@ -12,8 +12,8 @@ public sealed class World : AggregateRoot, IEntityProvider
   private UserId? _ownerId = null;
   public UserId OwnerId => _ownerId ?? throw new InvalidOperationException("The world has not been initialized.");
 
-  private UniqueName? _uniqueName = null;
-  public UniqueName UniqueName => _uniqueName ?? throw new InvalidOperationException("The world has not been initialized.");
+  private Key? _key = null;
+  public Key Key => _key ?? throw new InvalidOperationException("The world has not been initialized.");
   public DisplayName? DisplayName { get; private set; }
   public Description? Description { get; private set; }
 
@@ -21,16 +21,16 @@ public sealed class World : AggregateRoot, IEntityProvider
   {
   }
 
-  public World(WorldId worldId, UserId ownerId, UniqueName uniqueName, DateTime? createdOn = null)
+  public World(WorldId worldId, UserId ownerId, Key key, DateTime? createdOn = null)
     : base(worldId.StreamId)
   {
-    Raise(new WorldCreated(ownerId, uniqueName), createdOn, ownerId);
+    Raise(new WorldCreated(ownerId, key), createdOn, ownerId);
   }
   private void Handle(WorldCreated @event)
   {
     _ownerId = @event.OwnerId;
 
-    _uniqueName = @event.UniqueName;
+    _key = @event.Key;
   }
 
   public void Delete(DateTime? deletedOn = null, UserId? userId = null)
@@ -43,16 +43,16 @@ public sealed class World : AggregateRoot, IEntityProvider
 
   public EntityKey GetEntityKey() => new(EntityType, EntityId);
 
-  public void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, UserId? userId = null)
+  public void SetKey(Key key, DateTime? changedOn = null, UserId? userId = null)
   {
-    if (!Equals(UniqueName, uniqueName))
+    if (!Equals(Key, key))
     {
-      Raise(new WorldUniqueNameChanged(uniqueName), changedOn, userId);
+      Raise(new WorldKeyChanged(key), changedOn, userId);
     }
   }
-  private void Handle(WorldUniqueNameChanged @event)
+  private void Handle(WorldKeyChanged @event)
   {
-    _uniqueName = @event.UniqueName;
+    _key = @event.Key;
   }
 
   public void Update(Optional<DisplayName>? displayName = null, Optional<Description>? description = null, DateTime? updatedOn = null, UserId? userId = null)
@@ -78,5 +78,5 @@ public sealed class World : AggregateRoot, IEntityProvider
     }
   }
 
-  public override string ToString() => $"{DisplayName?.Value ?? UniqueName.Value}";
+  public override string ToString() => $"{DisplayName?.Value ?? Key.Value}";
 }

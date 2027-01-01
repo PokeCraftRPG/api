@@ -11,8 +11,8 @@ public sealed class Region : AggregateRoot, IEntityProvider
   public WorldId WorldId => Id.WorldId;
   public Guid EntityId => Id.EntityId;
 
-  private UniqueName? _uniqueName = null;
-  public UniqueName UniqueName => _uniqueName ?? throw new InvalidOperationException("The region has not been initialized.");
+  private Key? _key = null;
+  public Key Key => _key ?? throw new InvalidOperationException("The region has not been initialized.");
   public DisplayName? DisplayName { get; private set; }
   public Description? Description { get; private set; }
 
@@ -20,14 +20,14 @@ public sealed class Region : AggregateRoot, IEntityProvider
   {
   }
 
-  public Region(RegionId regionId, UniqueName uniqueName, DateTime? createdOn = null, UserId? userId = null)
+  public Region(RegionId regionId, Key key, DateTime? createdOn = null, UserId? userId = null)
     : base(regionId.StreamId)
   {
-    Raise(new RegionCreated(uniqueName), createdOn, userId);
+    Raise(new RegionCreated(key), createdOn, userId);
   }
   private void Handle(RegionCreated @event)
   {
-    _uniqueName = @event.UniqueName;
+    _key = @event.Key;
   }
 
   public void Delete(DateTime? deletedOn = null, UserId? userId = null)
@@ -40,16 +40,16 @@ public sealed class Region : AggregateRoot, IEntityProvider
 
   public EntityKey GetEntityKey() => new(EntityType, EntityId, WorldId);
 
-  public void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, UserId? userId = null)
+  public void SetKey(Key key, DateTime? changedOn = null, UserId? userId = null)
   {
-    if (!Equals(UniqueName, uniqueName))
+    if (!Equals(Key, key))
     {
-      Raise(new RegionUniqueNameChanged(uniqueName), changedOn, userId);
+      Raise(new RegionKeyChanged(key), changedOn, userId);
     }
   }
-  private void Handle(RegionUniqueNameChanged @event)
+  private void Handle(RegionKeyChanged @event)
   {
-    _uniqueName = @event.UniqueName;
+    _key = @event.Key;
   }
 
   public void Update(Optional<DisplayName>? displayName = null, Optional<Description>? description = null, DateTime? updatedOn = null, UserId? userId = null)
@@ -75,5 +75,5 @@ public sealed class Region : AggregateRoot, IEntityProvider
     }
   }
 
-  public override string ToString() => $"{DisplayName?.Value ?? UniqueName.Value} | {base.ToString()}";
+  public override string ToString() => $"{DisplayName?.Value ?? Key.Value} | {base.ToString()}";
 }

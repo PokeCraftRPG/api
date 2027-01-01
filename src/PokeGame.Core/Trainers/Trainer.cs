@@ -11,8 +11,8 @@ public sealed class Trainer : AggregateRoot, IEntityProvider
   public WorldId WorldId => Id.WorldId;
   public Guid EntityId => Id.EntityId;
 
-  private UniqueName? _uniqueName = null;
-  public UniqueName UniqueName => _uniqueName ?? throw new InvalidOperationException("The trainer has not been initialized.");
+  private Key? _key = null;
+  public Key Key => _key ?? throw new InvalidOperationException("The trainer has not been initialized.");
   public DisplayName? DisplayName { get; private set; }
   public Description? Description { get; private set; }
 
@@ -27,14 +27,14 @@ public sealed class Trainer : AggregateRoot, IEntityProvider
   {
   }
 
-  public Trainer(TrainerId trainerId, UniqueName uniqueName, DateTime? createdOn = null, UserId? userId = null)
+  public Trainer(TrainerId trainerId, Key key, DateTime? createdOn = null, UserId? userId = null)
     : base(trainerId.StreamId)
   {
-    Raise(new TrainerCreated(uniqueName), createdOn, userId);
+    Raise(new TrainerCreated(key), createdOn, userId);
   }
   private void Handle(TrainerCreated @event)
   {
-    _uniqueName = @event.UniqueName;
+    _key = @event.Key;
   }
 
   public void Delete(DateTime? deletedOn = null, UserId? userId = null)
@@ -62,6 +62,18 @@ public sealed class Trainer : AggregateRoot, IEntityProvider
   private void Handle(TrainerGenderChanged @event)
   {
     Gender = @event.Gender;
+  }
+
+  public void SetKey(Key key, DateTime? changedOn = null, UserId? userId = null)
+  {
+    if (!Equals(Key, key))
+    {
+      Raise(new TrainerKeyChanged(key), changedOn, userId);
+    }
+  }
+  private void Handle(TrainerKeyChanged @event)
+  {
+    _key = @event.Key;
   }
 
   public void SetLicense(License? license, DateTime? changedOn = null, UserId? userId = null)
@@ -112,18 +124,6 @@ public sealed class Trainer : AggregateRoot, IEntityProvider
     Sprite = @event.Sprite;
   }
 
-  public void SetUniqueName(UniqueName uniqueName, DateTime? changedOn = null, UserId? userId = null)
-  {
-    if (!Equals(UniqueName, uniqueName))
-    {
-      Raise(new TrainerUniqueNameChanged(uniqueName), changedOn, userId);
-    }
-  }
-  private void Handle(TrainerUniqueNameChanged @event)
-  {
-    _uniqueName = @event.UniqueName;
-  }
-
   public void Update(Optional<DisplayName>? displayName = null, Optional<Description>? description = null, DateTime? updatedOn = null, UserId? userId = null)
   {
     TrainerUpdated @event = new(
@@ -147,5 +147,5 @@ public sealed class Trainer : AggregateRoot, IEntityProvider
     }
   }
 
-  public override string ToString() => $"{DisplayName?.Value ?? UniqueName.Value} | {base.ToString()}";
+  public override string ToString() => $"{DisplayName?.Value ?? Key.Value} | {base.ToString()}";
 }
