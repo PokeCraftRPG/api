@@ -15,15 +15,21 @@ public class FormBuilder
   private Guid? _id;
   private SpeciesId? _speciesId;
   private Variety? _variety;
+  private FormCategory? _category;
   private string? _key;
+  private FormTypes? _types;
+  private FormAbilities? _abilities;
+  private BaseStatistics? _baseStatistics;
+  private FormYield? _yield;
+  private FormSize? _size;
   private DateTime? _createdOn;
   private UserId? _userId;
   private bool _nameSet;
   private string? _name;
   private bool _descriptionSet;
   private string? _description;
-  private bool _isDefaultSet;
-  private bool _isDefault;
+  private bool _spritesSet;
+  private FormSprites? _sprites;
 
   public FormBuilder WithWorldId(WorldId worldId)
   {
@@ -65,9 +71,52 @@ public class FormBuilder
     return this;
   }
 
+  public FormBuilder WithCategory(FormCategory category)
+  {
+    _category = category;
+    return this;
+  }
+
   public FormBuilder WithKey(string key)
   {
     _key = key;
+    return this;
+  }
+
+  public FormBuilder WithTypes(FormTypes types)
+  {
+    _types = types;
+    return this;
+  }
+
+  public FormBuilder WithAbilities(FormAbilities abilities)
+  {
+    _abilities = abilities;
+    return this;
+  }
+
+  public FormBuilder WithBaseStatistics(BaseStatistics baseStatistics)
+  {
+    _baseStatistics = baseStatistics;
+    return this;
+  }
+
+  public FormBuilder WithYield(FormYield yield)
+  {
+    _yield = yield;
+    return this;
+  }
+
+  public FormBuilder WithSize(FormSize size)
+  {
+    _size = size;
+    return this;
+  }
+
+  public FormBuilder WithSprites(FormSprites? sprites)
+  {
+    _sprites = sprites;
+    _spritesSet = true;
     return this;
   }
 
@@ -97,13 +146,6 @@ public class FormBuilder
     return this;
   }
 
-  public FormBuilder WithIsDefault(bool isDefault = true)
-  {
-    _isDefault = isDefault;
-    _isDefaultSet = true;
-    return this;
-  }
-
   public Form Build()
   {
     WorldId worldId = _worldId ?? _variety?.WorldId ?? _speciesId?.WorldId ?? WorldId.NewId();
@@ -111,7 +153,23 @@ public class FormBuilder
     Variety variety = _variety ?? new VarietyBuilder().WithSpeciesId(speciesId).Build();
     FormId formId = new(worldId, _id ?? Guid.NewGuid());
     Key key = new(_key ?? _faker.Internet.DomainWord());
-    Form form = new(formId, variety, key, _createdOn, _userId);
+    FormTypes types = _types ?? new FormTypes();
+    FormAbilities abilities = _abilities ?? new FormAbilities(new AbilityBuilder().WithWorldId(worldId).Build().Id);
+    BaseStatistics baseStatistics = _baseStatistics ?? new BaseStatistics(1, 1, 1, 1, 1, 1);
+    FormYield yield = _yield ?? new FormYield(1, 1, 0, 0, 0, 0, 0);
+    FormSize size = _size ?? new FormSize(1, 1);
+    Form form = new(
+      formId,
+      variety,
+      _category ?? FormCategory.Default,
+      key,
+      types,
+      abilities,
+      baseStatistics,
+      yield,
+      size,
+      _createdOn,
+      _userId);
     if (_nameSet)
     {
       form.Rename(Name.TryCreate(_name));
@@ -120,9 +178,9 @@ public class FormBuilder
     {
       form.Describe(Description.TryCreate(_description));
     }
-    if (_isDefaultSet)
+    if (_spritesSet)
     {
-      form.SetDefault(_isDefault);
+      form.SetSprites(_sprites);
     }
 
     return form;

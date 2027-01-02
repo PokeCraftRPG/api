@@ -9,5 +9,7 @@ public sealed record FormCreated(
   FormCategory Category,
   Key Key,
   FormTypes Types,
-  FormSize Size,
-  FormSprites Sprites) : DomainEvent;
+  FormAbilities Abilities,
+  BaseStatistics BaseStatistics,
+  FormYield Yield,
+  FormSize Size) : DomainEvent;

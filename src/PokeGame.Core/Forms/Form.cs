@@ -17,21 +17,25 @@ public sealed class Form : AggregateRoot, IEntityProvider
   public SpeciesId SpeciesId => _speciesId ?? throw new InvalidOperationException("The form has not been initialized.");
   private VarietyId? _varietyId;
   public VarietyId VarietyId => _varietyId ?? throw new InvalidOperationException("The form has not been initialized.");
-  public FormCategory Category { get; private set; } // TODO(fpion): can we change the category? At least between Default and Alternative?
+  public FormCategory Category { get; private set; }
 
   private Key? _key;
   public Key Key => _key ?? throw new InvalidOperationException("The form has not been initialized.");
   public Name? Name { get; private set; }
   public Description? Description { get; private set; }
 
-  public FormTypes Types { get; private set; } = new(); // TODO(fpion): Mandatory or optional?
-  // TODO(fpion): Abilities; Mandatory or optional?
-  // TODO(fpion): BaseStatistics; Mandatory or optional?
-  // TODO(fpion): Yield; Mandatory or optional?
+  private FormTypes? _types;
+  public FormTypes Types => _types ?? throw new InvalidOperationException("The form has not been initialized.");
+  private FormAbilities? _abilities;
+  public FormAbilities Abilities => _abilities ?? throw new InvalidOperationException("The form has not been initialized.");
+  private BaseStatistics? _baseStatistics;
+  public BaseStatistics BaseStatistics => _baseStatistics ?? throw new InvalidOperationException("The form has not been initialized.");
+  private FormYield? _yield;
+  public FormYield Yield => _yield ?? throw new InvalidOperationException("The form has not been initialized.");
   private FormSize? _size;
-  public FormSize Size => _size ?? throw new InvalidOperationException("The form has not been initialized."); // TODO(fpion): Mandatory or optional?
-  private FormSprites? _sprites;
-  public FormSprites Sprites => _sprites ?? throw new InvalidOperationException("The form has not been initialized."); // TODO(fpion): Mandatory or optional?
+  public FormSize Size => _size ?? throw new InvalidOperationException("The form has not been initialized.");
+
+  public FormSprites? Sprites { get; private set; }
 
   public Form() : base()
   {
@@ -43,8 +47,10 @@ public sealed class Form : AggregateRoot, IEntityProvider
     FormCategory category,
     Key key,
     FormTypes types,
+    FormAbilities abilities,
+    BaseStatistics baseStatistics,
+    FormYield yield,
     FormSize size,
-    FormSprites sprites,
     DateTime? createdOn = null,
     UserId? userId = null) : base(formId.StreamId)
   {
@@ -55,7 +61,9 @@ public sealed class Form : AggregateRoot, IEntityProvider
       throw new ArgumentOutOfRangeException(nameof(category));
     }
 
-    Raise(new FormCreated(variety.SpeciesId, variety.Id, category, key, types, size, sprites), createdOn, userId);
+    EnsureSameWorld(abilities);
+
+    Raise(new FormCreated(variety.SpeciesId, variety.Id, category, key, types, abilities, baseStatistics, yield, size), createdOn, userId);
   }
   private void Handle(FormCreated @event)
   {
@@ -65,9 +73,11 @@ public sealed class Form : AggregateRoot, IEntityProvider
 
     _key = @event.Key;
 
-    Types = @event.Types;
+    _types = @event.Types;
+    _abilities = @event.Abilities;
+    _baseStatistics = @event.BaseStatistics;
+    _yield = @event.Yield;
     _size = @event.Size;
-    _sprites = @event.Sprites;
   }
 
   public void Delete(DateTime? deletedOn = null, UserId? userId = null)
@@ -116,6 +126,54 @@ public sealed class Form : AggregateRoot, IEntityProvider
     _key = @event.Key;
   }
 
+  public void SetAbilities(FormAbilities abilities, DateTime? changedOn = null, UserId? userId = null)
+  {
+    EnsureSameWorld(abilities);
+
+    if (!Equals(Abilities, abilities))
+    {
+      Raise(new FormAbilitiesChanged(abilities), changedOn, userId);
+    }
+  }
+  private void Handle(FormAbilitiesChanged @event)
+  {
+    _abilities = @event.Abilities;
+  }
+
+  public void SetBaseStatistics(BaseStatistics baseStatistics, DateTime? changedOn = null, UserId? userId = null)
+  {
+    if (!Equals(BaseStatistics, baseStatistics))
+    {
+      Raise(new FormBaseStatisticsChanged(baseStatistics), changedOn, userId);
+    }
+  }
+  private void Handle(FormBaseStatisticsChanged @event)
+  {
+    _baseStatistics = @event.BaseStatistics;
+  }
+
+  public void SetCategory(FormCategory category, DateTime? changedOn = null, UserId? userId = null)
+  {
+    if (!Enum.IsDefined(category))
+    {
+      throw new ArgumentOutOfRangeException(nameof(category));
+    }
+
+    if (Category != category)
+    {
+      if (Category is not (FormCategory.Default or FormCategory.Alternative) || category is not (FormCategory.Default or FormCategory.Alternative))
+      {
+        throw new InvalidFormCategoryTransitionException(this, category);
+      }
+
+      Raise(new FormCategoryChanged(category), changedOn, userId);
+    }
+  }
+  private void Handle(FormCategoryChanged @event)
+  {
+    Category = @event.Category;
+  }
+
   public void SetSize(FormSize size, DateTime? changedOn = null, UserId? userId = null)
   {
     if (!Equals(Size, size))
@@ -128,7 +186,7 @@ public sealed class Form : AggregateRoot, IEntityProvider
     _size = @event.Size;
   }
 
-  public void SetSize(FormSprites sprites, DateTime? changedOn = null, UserId? userId = null)
+  public void SetSprites(FormSprites? sprites, DateTime? changedOn = null, UserId? userId = null)
   {
     if (!Equals(Sprites, sprites))
     {
@@ -137,7 +195,7 @@ public sealed class Form : AggregateRoot, IEntityProvider
   }
   private void Handle(FormSpritesChanged @event)
   {
-    _sprites = @event.Sprites;
+    Sprites = @event.Sprites;
   }
 
   public void SetTypes(FormTypes types, DateTime? changedOn = null, UserId? userId = null)
@@ -149,7 +207,32 @@ public sealed class Form : AggregateRoot, IEntityProvider
   }
   private void Handle(FormTypesChanged @event)
   {
-    Types = @event.Types;
+    _types = @event.Types;
+  }
+
+  public void SetYield(FormYield yield, DateTime? changedOn = null, UserId? userId = null)
+  {
+    if (!Equals(Yield, yield))
+    {
+      Raise(new FormYieldChanged(yield), changedOn, userId);
+    }
+  }
+  private void Handle(FormYieldChanged @event)
+  {
+    _yield = @event.Yield;
+  }
+
+  private void EnsureSameWorld(FormAbilities abilities)
+  {
+    WorldMismatchException.ThrowIfMismatch(this, abilities.PrimaryId);
+    if (abilities.SecondaryId is not null)
+    {
+      WorldMismatchException.ThrowIfMismatch(this, abilities.SecondaryId);
+    }
+    if (abilities.HiddenId is not null)
+    {
+      WorldMismatchException.ThrowIfMismatch(this, abilities.HiddenId);
+    }
   }
 
   public override string ToString() => $"{Name?.Value ?? Key.Value} | {base.ToString()}";
