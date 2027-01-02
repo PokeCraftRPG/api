@@ -112,7 +112,7 @@ public class SpeciesBuilder
     Number number = new(_number ?? _faker.Random.Int(Number.MinimumValue, Number.MaximumValue));
     SpeciesCategory category = _category ?? SpeciesCategory.Standard;
     Key key = new(_key ?? _faker.Internet.DomainWord());
-    PokemonSpecies species = new(speciesId, number, category, key, _createdOn, _userId);
+    PokemonSpecies species = new(speciesId, number, category, key, createdOn: _createdOn, userId: _userId);
     if (_nameSet)
     {
       species.Rename(Name.TryCreate(_name));

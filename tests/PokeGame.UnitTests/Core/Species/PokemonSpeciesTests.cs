@@ -19,7 +19,7 @@ public class PokemonSpeciesTests
     DateTime createdOn = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
     UserId userId = new(Guid.NewGuid());
 
-    PokemonSpecies species = new(id, new Number(25), SpeciesCategory.Standard, new Key("  pikachu  "), createdOn, userId);
+    PokemonSpecies species = new(id, new Number(25), SpeciesCategory.Standard, new Key("  pikachu  "), createdOn: createdOn, userId: userId);
 
     Assert.Equal(id, species.Id);
     Assert.Equal(world.Id, species.WorldId);

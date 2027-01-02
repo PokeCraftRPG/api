@@ -21,11 +21,14 @@ public sealed class PokemonSpecies : AggregateRoot, IEntityProvider
   public Name? Name { get; private set; }
   public Description? Description { get; private set; }
 
-  public Friendship BaseFriendship { get; private set; } = new();
-  public CatchRate CatchRate { get; private set; } = new();
+  private Friendship? _baseFriendship;
+  public Friendship BaseFriendship => _baseFriendship ?? throw new InvalidOperationException("The species has not been initialized.");
+  private CatchRate? _catchRate;
+  public CatchRate CatchRate => _catchRate ?? throw new InvalidOperationException("The species has not been initialized.");
   public GrowthRate GrowthRate { get; private set; }
 
-  public SpeciesEggs Eggs { get; private set; } = new();
+  private SpeciesEggs? _eggs;
+  public SpeciesEggs Eggs => _eggs ?? throw new InvalidOperationException("The species has not been initialized.");
 
   private readonly Dictionary<RegionId, Number> _regionalNumbers = [];
   public IReadOnlyDictionary<RegionId, Number> RegionalNumbers => _regionalNumbers.AsReadOnly();
@@ -34,15 +37,24 @@ public sealed class PokemonSpecies : AggregateRoot, IEntityProvider
   {
   }
 
-  public PokemonSpecies(SpeciesId speciesId, Number number, SpeciesCategory category, Key key, DateTime? createdOn = null, UserId? userId = null)
-    : base(speciesId.StreamId)
+  public PokemonSpecies(
+    SpeciesId speciesId,
+    Number number,
+    SpeciesCategory category,
+    Key key,
+    Friendship? baseFriendship = null,
+    CatchRate? catchRate = null,
+    GrowthRate growthRate = default,
+    SpeciesEggs? eggs = null,
+    DateTime? createdOn = null,
+    UserId? userId = null) : base(speciesId.StreamId)
   {
     if (!Enum.IsDefined(category))
     {
       throw new ArgumentOutOfRangeException(nameof(category));
     }
 
-    Raise(new SpeciesCreated(number, category, key), createdOn, userId);
+    Raise(new SpeciesCreated(number, category, key, baseFriendship ?? new(), catchRate ?? new(), growthRate, eggs ?? new()), createdOn, userId);
   }
   private void Handle(SpeciesCreated @event)
   {
@@ -50,6 +62,12 @@ public sealed class PokemonSpecies : AggregateRoot, IEntityProvider
     Category = @event.Category;
 
     _key = @event.Key;
+
+    _baseFriendship = @event.BaseFriendship;
+    _catchRate = @event.CatchRate;
+    GrowthRate = @event.GrowthRate;
+
+    _eggs = @event.Eggs;
   }
 
   public void Delete(DateTime? deletedOn = null, UserId? userId = null)
@@ -95,7 +113,7 @@ public sealed class PokemonSpecies : AggregateRoot, IEntityProvider
   }
   private void Handle(SpeciesBreedingChanged @event)
   {
-    Eggs = @event.Eggs;
+    _eggs = @event.Eggs;
   }
 
   public void SetKey(Key key, DateTime? changedOn = null, UserId? userId = null)
@@ -124,8 +142,8 @@ public sealed class PokemonSpecies : AggregateRoot, IEntityProvider
   }
   private void Handle(SpeciesProgressionChanged @event)
   {
-    BaseFriendship = @event.BaseFriendship;
-    CatchRate = @event.CatchRate;
+    _baseFriendship = @event.BaseFriendship;
+    _catchRate = @event.CatchRate;
     GrowthRate = @event.GrowthRate;
   }
 

@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <PackageReference Include="Logitar" Version="10.2.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -24,6 +25,10 @@
     <Using Include="System.Reflection" />
     <Using Include="System.Runtime.CompilerServices" />
     <Using Include="System.Text.Json.Serialization" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PokeGame.UnitTests" />
   </ItemGroup>
 
 </Project>
