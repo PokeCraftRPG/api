@@ -3,7 +3,7 @@ using FluentValidation.Validators;
 
 namespace PokeGame.Core.Validation;
 
-public sealed class UrlValidator<T> : IPropertyValidator<T, string>
+internal sealed class UrlValidator<T> : IPropertyValidator<T, string>
 {
   public string Name { get; } = "UrlValidator";
 
